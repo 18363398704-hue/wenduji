@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-26 13:48 UTC",
+  "updated_at": "2026-12-26 14:03 UTC",
   "trade_date": "2026-12-24",
   "cnn": 54.3,
   "cnn_status": "live",
@@ -19,13 +19,12 @@
     "ma_dev_pct": -0.84,
     "high_all": 761.53,
     "drawdown_pct": -10.6,
-    "pe_live": 25.57,
-    "pe": 25.57,
-    "pe_source": "live",
-    "percentile": 20,
-    "percentile_source": "config",
-    "label": "历史低估区间",
-    "history_count": 1
+    "pe": 22.37,
+    "percentile": 42.8,
+    "label": "合理区间",
+    "pe_source": "history_of_market",
+    "percentile_source": "history_of_market",
+    "history_count": 502
   },
   "voo": {
     "symbol": "VOO",
@@ -36,13 +35,201 @@
     "ma_dev_pct": 1.04,
     "high_all": 716.28,
     "drawdown_pct": -4.97,
-    "pe_live": 22.46,
-    "pe": 22.46,
-    "pe_source": "live",
-    "percentile": 44,
-    "percentile_source": "config",
-    "label": "偏低合理区间",
-    "history_count": 1
+    "pe": 20.12,
+    "percentile": 57.6,
+    "label": "合理区间",
+    "pe_source": "history_of_market",
+    "percentile_source": "history_of_market",
+    "history_count": 502
+  },
+  "qqq_swing": {
+    "state": "等待重新入场",
+    "current_week_date": "2026-12-25",
+    "current_close": 680.84,
+    "ma20": 694.39,
+    "ma30": 698.93,
+    "checklist": {
+      "week1_below": true,
+      "week2_below": true,
+      "week3_below": true,
+      "cum_drop_3w_pct": 6.47,
+      "trigger_condition_met": false,
+      "ma20_gt_ma30": false,
+      "close_above_ma20_ma30": false,
+      "reentry_condition_met": false
+    },
+    "drawdown_monitor": {
+      "high_all": 761.53,
+      "current_price": 680.84,
+      "current_drawdown_pct": -10.6,
+      "target_drawdown_pct": -25.0,
+      "target_price": 571.15,
+      "gap_to_target_pct_points": 14.4,
+      "further_drop_needed_pct": -16.11,
+      "reached_target": false
+    },
+    "signals": [
+      {
+        "date": "2016-02-05",
+        "type": "回调触发",
+        "price": 90.79,
+        "ma20": 100.31,
+        "ma30": 99.97,
+        "detail": "连续3周低于20/30周线，3周累跌 -5.44%"
+      },
+      {
+        "date": "2016-02-12",
+        "type": "回调触发",
+        "price": 90.7,
+        "ma20": 100.1,
+        "ma30": 99.51,
+        "detail": "连续3周低于20/30周线，3周累跌 -5.87%"
+      },
+      {
+        "date": "2016-03-18",
+        "type": "重新入场",
+        "price": 99.65,
+        "ma20": 99.26,
+        "ma30": 98.94,
+        "detail": "20周线>30周线且周收盘站上双均线"
+      },
+      {
+        "date": "2018-11-23",
+        "type": "回调触发",
+        "price": 151.16,
+        "ma20": 167.98,
+        "ma30": 166.19,
+        "detail": "连续3周低于20/30周线，3周累跌 -7.18%"
+      },
+      {
+        "date": "2018-12-21",
+        "type": "回调触发",
+        "price": 140.11,
+        "ma20": 164.39,
+        "ma30": 165.25,
+        "detail": "连续3周低于20/30周线，3周累跌 -8.56%"
+      },
+      {
+        "date": "2019-04-26",
+        "type": "重新入场",
+        "price": 181.86,
+        "ma20": 162.89,
+        "ma30": 162.16,
+        "detail": "20周线>30周线且周收盘站上双均线（本周金叉）"
+      },
+      {
+        "date": "2022-03-11",
+        "type": "回调触发",
+        "price": 314.7,
+        "ma20": 361.31,
+        "ma30": 360.73,
+        "detail": "连续3周低于20/30周线，3周累跌 -6.18%"
+      },
+      {
+        "date": "2022-04-15",
+        "type": "回调触发",
+        "price": 328.72,
+        "ma20": 351.12,
+        "ma30": 357.2,
+        "detail": "连续3周低于20/30周线，3周累跌 -6.47%"
+      },
+      {
+        "date": "2022-04-22",
+        "type": "回调触发",
+        "price": 316.06,
+        "ma20": 348.36,
+        "ma30": 355.68,
+        "detail": "连续3周低于20/30周线，3周累跌 -6.80%"
+      },
+      {
+        "date": "2022-04-29",
+        "type": "回调触发",
+        "price": 304.26,
+        "ma20": 344.29,
+        "ma30": 354.19,
+        "detail": "连续3周低于20/30周线，3周累跌 -7.44%"
+      },
+      {
+        "date": "2022-05-20",
+        "type": "回调触发",
+        "price": 280.39,
+        "ma20": 330.8,
+        "ma30": 347.66,
+        "detail": "连续3周低于20/30周线，3周累跌 -6.65%"
+      },
+      {
+        "date": "2022-06-10",
+        "type": "回调触发",
+        "price": 280.55,
+        "ma20": 320.79,
+        "ma30": 338.84,
+        "detail": "连续3周低于20/30周线，3周累跌 -6.55%"
+      },
+      {
+        "date": "2022-06-17",
+        "type": "回调触发",
+        "price": 266.81,
+        "ma20": 317.07,
+        "ma30": 334.69,
+        "detail": "连续3周低于20/30周线，3周累跌 -10.29%"
+      },
+      {
+        "date": "2022-09-30",
+        "type": "回调触发",
+        "price": 260.56,
+        "ma20": 290.19,
+        "ma30": 301.39,
+        "detail": "连续3周低于20/30周线，3周累跌 -7.46%"
+      },
+      {
+        "date": "2023-03-17",
+        "type": "重新入场",
+        "price": 298.41,
+        "ma20": 279.66,
+        "ma30": 278.28,
+        "detail": "20周线>30周线且周收盘站上双均线（本周金叉）"
+      },
+      {
+        "date": "2025-04-04",
+        "type": "回调触发",
+        "price": 419.0,
+        "ma20": 502.33,
+        "ma30": 496.69,
+        "detail": "连续3周低于20/30周线，3周累跌 -11.97%"
+      },
+      {
+        "date": "2025-08-08",
+        "type": "重新入场",
+        "price": 570.21,
+        "ma20": 510.14,
+        "ma30": 509.07,
+        "detail": "20周线>30周线且周收盘站上双均线（本周金叉）"
+      },
+      {
+        "date": "2026-03-27",
+        "type": "回调触发",
+        "price": 560.4,
+        "ma20": 605.16,
+        "ma30": 602.44,
+        "detail": "连续3周低于20/30周线，3周累跌 -5.13%"
+      },
+      {
+        "date": "2026-04-10",
+        "type": "重新入场",
+        "price": 608.7,
+        "ma20": 605.17,
+        "ma30": 603.69,
+        "detail": "20周线>30周线且周收盘站上双均线"
+      },
+      {
+        "date": "2026-11-20",
+        "type": "回调触发",
+        "price": 607.39,
+        "ma20": 704.7,
+        "ma30": 706.81,
+        "detail": "连续3周低于20/30周线，3周累跌 -7.26%"
+      }
+    ]
   },
   "stats": {
     "QQQ": {
