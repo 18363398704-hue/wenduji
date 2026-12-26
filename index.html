@@ -3,11 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>美东温度计 · 波段历史版</title>
+<meta name="robots" content="noindex, nofollow">
+<title>美东温度计 · 增强版</title>
 <style>
   body { background:#f4f6f9; font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif; margin:0; padding:16px; color:#1f2937; }
   .container { max-width:440px; margin:0 auto; }
-  .header { font-size:12px; color:#6b7280; display:flex; justify-content:space-between; margin-bottom:12px; }
+  .header { font-size:12px; color:#6b7280; display:flex; justify-content:space-between; margin-bottom:12px; gap:8px; }
   .card { background:#fff; border-radius:14px; padding:16px; margin-bottom:14px; box-shadow:0 2px 8px rgba(0,0,0,.04); }
   .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px; }
   .grid-2 .card { margin-bottom:0; }
@@ -31,7 +32,7 @@
   .btn-row { display:flex; gap:8px; margin-bottom:8px; }
   .btn-row button { background:#e5e7eb; color:#374151; border:0; border-radius:8px; padding:6px 12px; font-size:12px; }
   .btn-row button.active { background:#2563eb; color:#fff; }
-  .chart-legend { font-size:11px; color:#6b7280; display:flex; gap:12px; margin:4px 0 8px; }
+  .chart-legend { font-size:11px; color:#6b7280; display:flex; gap:12px; flex-wrap:wrap; margin:4px 0 8px; }
   .legend-dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:4px; }
   canvas { width:100%; display:block; background:#fff; }
   .stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px; }
@@ -50,14 +51,25 @@
   .signal-item { font-size:11px; padding:6px 0; border-bottom:1px solid #f3f4f6; }
   .signal-type-trigger { color:#dc2626; font-weight:700; }
   .signal-type-reentry { color:#16a34a; font-weight:700; }
+  .warn-banner { background:#fef2f2; border:1px solid #fecaca; color:#991b1b; border-radius:12px; padding:10px 12px; font-size:12px; line-height:1.5; margin-bottom:14px; }
+  .fallback-text { color:#dc2626; font-weight:600; }
+  .section-title { font-size:13px; font-weight:700; margin:18px 0 8px; color:#111827; }
+  @media (min-width: 860px) {
+    body { padding: 24px; }
+    .container { max-width: 1080px; }
+    .desktop-grid { display:grid; grid-template-columns: 1fr 1fr; gap:14px; align-items:start; }
+    .desktop-grid .card { margin-bottom:0; }
+  }
 </style>
 </head>
 <body>
 <div class="container">
   <div class="header">
-    <span>🎯 美东温度计 · 波段历史版</span>
+    <span>🎯 美东温度计 · 增强版</span>
     <span id="updated">加载中...</span>
   </div>
+
+  <div id="warnBanner" class="warn-banner" style="display:none;"></div>
 
   <div class="grid-2">
     <div class="card">
@@ -88,89 +100,111 @@
     </table>
   </div>
 
-  <div class="card">
-    <h3>QQQ 波段规则</h3>
-    <div style="margin-bottom:8px;">
-      <span id="swingStateBadge" class="badge badge-normal">加载中...</span>
-    </div>
-    <div class="sub" id="swingWeekInfo">--</div>
-
-    <h4>回调触发检查（连续3周）</h4>
-    <ul class="checklist" id="callbackChecklist"></ul>
-
-    <h4>重新入场检查</h4>
-    <ul class="checklist" id="reentryChecklist"></ul>
-
-    <h4>历史回撤监测（目标 -25%）</h4>
-    <div class="sub" id="ddMonitorText">--</div>
-    <div class="bar" style="height:10px; margin-top:8px;">
-      <div id="ddProgress" style="width:0%; background:#dc2626;"></div>
-    </div>
-
-    <h4>QQQ 信号历史记录</h4>
-    <div class="signal-list" id="signalList">暂无记录</div>
-  </div>
-
-  <div class="grid-2">
+  <div class="desktop-grid">
     <div class="card">
-      <h3>纳指100 ETF (QQQ)</h3>
-      <div class="price" id="qqqPrice">$--</div>
-      <div class="metric-label">200日均线偏离</div>
-      <div class="metric-val" id="qqqMa">--%</div>
-      <div class="tag" id="qqqMaTag">--</div>
-      <div class="metric-label">历史高点回撤</div>
-      <div class="metric-val" id="qqqDd">--%</div>
-      <div class="tag" id="qqqDdTag">--</div>
-      <div class="metric-label">远期 PE / 分位</div>
-      <div class="metric-val" id="qqqPe">--</div>
-      <div class="tag blue" id="qqqPeTag">--</div>
-      <div class="bar"><div id="qqqBar" style="width:0%"></div></div>
+      <h3>QQQ 波段规则</h3>
+      <div style="margin-bottom:8px;">
+        <span id="swingStateBadge" class="badge badge-normal">加载中...</span>
+      </div>
+      <div class="sub" id="swingWeekInfo">--</div>
+
+      <h4>回调触发检查（连续3周）</h4>
+      <ul class="checklist" id="callbackChecklist"></ul>
+
+      <h4>重新入场检查</h4>
+      <ul class="checklist" id="reentryChecklist"></ul>
+
+      <h4>历史回撤监测（目标 -25%）</h4>
+      <div class="sub" id="ddMonitorText">--</div>
+      <div class="bar" style="height:10px; margin-top:8px;">
+        <div id="ddProgress" style="width:0%; background:#dc2626;"></div>
+      </div>
+
+      <h4>QQQ 周线图（近5年 + 20/30周线 + 信号）</h4>
+      <div class="chart-legend">
+        <span><i class="legend-dot" style="background:#2563eb"></i>周收盘</span>
+        <span><i class="legend-dot" style="background:#f59e0b"></i>20周线</span>
+        <span><i class="legend-dot" style="background:#7c3aed"></i>30周线</span>
+        <span><i class="legend-dot" style="background:#dc2626"></i>回调触发</span>
+        <span><i class="legend-dot" style="background:#16a34a"></i>重新入场</span>
+      </div>
+      <canvas id="weeklyChart" style="height:190px;"></canvas>
+
+      <h4>QQQ 信号历史记录</h4>
+      <div class="signal-list" id="signalList">暂无记录</div>
     </div>
 
-    <div class="card">
-      <h3>标普500 ETF (VOO)</h3>
-      <div class="price" id="vooPrice">$--</div>
-      <div class="metric-label">200日均线偏离</div>
-      <div class="metric-val" id="vooMa">--%</div>
-      <div class="tag" id="vooMaTag">--</div>
-      <div class="metric-label">历史高点回撤</div>
-      <div class="metric-val" id="vooDd">--%</div>
-      <div class="tag" id="vooDdTag">--</div>
-      <div class="metric-label">远期 PE / 分位</div>
-      <div class="metric-val" id="vooPe">--</div>
-      <div class="tag blue" id="vooPeTag">--</div>
-      <div class="bar"><div id="vooBar" style="width:0%"></div></div>
+    <div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>纳指100 ETF (QQQ)</h3>
+          <div class="price" id="qqqPrice">$--</div>
+          <div class="metric-label">200日均线偏离</div>
+          <div class="metric-val" id="qqqMa">--%</div>
+          <div class="tag" id="qqqMaTag">--</div>
+          <div class="metric-label">历史高点回撤</div>
+          <div class="metric-val" id="qqqDd">--%</div>
+          <div class="tag" id="qqqDdTag">--</div>
+          <div class="metric-label">指数远期 PE / 10年分位</div>
+          <div class="metric-val" id="qqqPe">--</div>
+          <div class="tag" id="qqqPeTag">--</div>
+          <div class="bar"><div id="qqqBar" style="width:0%"></div></div>
+        </div>
+
+        <div class="card">
+          <h3>标普500 ETF (VOO)</h3>
+          <div class="price" id="vooPrice">$--</div>
+          <div class="metric-label">200日均线偏离</div>
+          <div class="metric-val" id="vooMa">--%</div>
+          <div class="tag" id="vooMaTag">--</div>
+          <div class="metric-label">历史高点回撤</div>
+          <div class="metric-val" id="vooDd">--%</div>
+          <div class="tag" id="vooDdTag">--</div>
+          <div class="metric-label">指数远期 PE / 10年分位</div>
+          <div class="metric-val" id="vooPe">--</div>
+          <div class="tag" id="vooPeTag">--</div>
+          <div class="bar"><div id="vooBar" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>历史走势（近5年）</h3>
+        <div class="btn-row">
+          <button id="btnQQQ" class="active" onclick="switchSym('qqq')">QQQ</button>
+          <button id="btnVOO" onclick="switchSym('voo')">VOO</button>
+        </div>
+        <div class="chart-legend">
+          <span><i class="legend-dot" style="background:#2563eb"></i>收盘</span>
+          <span><i class="legend-dot" style="background:#f59e0b"></i>200日均线</span>
+        </div>
+        <canvas id="priceChart" style="height:180px;"></canvas>
+        <h4>回撤曲线（含 -25% 目标线）</h4>
+        <div class="chart-legend">
+          <span><i class="legend-dot" style="background:#dc2626"></i>回撤 %</span>
+          <span><i class="legend-dot" style="background:#991b1b"></i>-25% 目标</span>
+        </div>
+        <canvas id="ddChart" style="height:120px;"></canvas>
+        <div class="stats-grid" id="ddStats"></div>
+      </div>
     </div>
   </div>
 
   <div class="card">
-    <h3>历史走势（近5年）</h3>
-    <div class="btn-row">
-      <button id="btnQQQ" class="active" onclick="switchSym('qqq')">QQQ</button>
-      <button id="btnVOO" onclick="switchSym('voo')">VOO</button>
-    </div>
-    <div class="chart-legend">
-      <span><i class="legend-dot" style="background:#2563eb"></i>收盘</span>
-      <span><i class="legend-dot" style="background:#f59e0b"></i>200日均线</span>
-    </div>
-    <canvas id="priceChart" style="height:180px;"></canvas>
-    <h4>回撤曲线</h4>
-    <div class="chart-legend">
-      <span><i class="legend-dot" style="background:#dc2626"></i>回撤 %</span>
-    </div>
-    <canvas id="ddChart" style="height:120px;"></canvas>
-    <div class="stats-grid" id="ddStats"></div>
-  </div>
-
-  <div class="card">
-    <h3>估值温度计（远期 PE + 10年分位）</h3>
+    <h3>估值温度计（指数远期 PE + 同口径10年分位）</h3>
+    <div class="tag" id="peBasisNote" style="margin-bottom:8px;"></div>
     <div id="valuationBox" class="sub">加载中...</div>
-    <h4>PE 历史</h4>
+    <h4>10年 PE 历史（含最高/中位/最低参考）</h4>
     <div class="chart-legend">
-      <span><i class="legend-dot" style="background:#7c3aed"></i>当前品种 PE</span>
+      <span><i class="legend-dot" style="background:#7c3aed"></i>PE 历史</span>
+      <span><i class="legend-dot" style="background:#6b7280"></i>10年中位</span>
+      <span><i class="legend-dot" style="background:#dc2626"></i>10年最高</span>
+      <span><i class="legend-dot" style="background:#16a34a"></i>10年最低</span>
+      <span style="color:#16a34a">■ 低估区</span>
+      <span style="color:#d97706">■ 合理区</span>
+      <span style="color:#dc2626">■ 高估区</span>
     </div>
-    <canvas id="peChart" style="height:120px;"></canvas>
-    <div class="tag" id="peNote">每日收盘后自动记录；优先 History of Market，失败回退配置</div>
+    <canvas id="peChart" style="height:140px;"></canvas>
+    <div class="tag" id="peNote">优先 History of Market 指数远期 PE；失败时走兜底并标红</div>
   </div>
 
   <div class="footer">公开数据仅供参考，不构成投资建议</div>
@@ -193,7 +227,7 @@ const PCT_SOURCE = {
 };
 const $ = id => document.getElementById(id);
 let currentSym = "qqq";
-let priceCanvas, ddCanvas, peCanvas;
+let priceCanvas, ddCanvas, peCanvas, weeklyCanvas;
 
 function setMetricColor(el, val) {
   el.className = "metric-val " + (val >= 0 ? "red" : "green");
@@ -246,6 +280,7 @@ function drawLines(canvas, series, opts = {}) {
   series.forEach(s => s.data.forEach(p => {
     if (p.y != null && !isNaN(p.y)) allY.push(p.y);
   }));
+  if (opts.hLines) opts.hLines.forEach(l => allY.push(l.y));
   if (!allY.length) {
     ctx.fillStyle = "#9ca3af";
     ctx.font = "12px sans-serif";
@@ -255,7 +290,7 @@ function drawLines(canvas, series, opts = {}) {
     return;
   }
 
-  const pad = { l: 42, r: 10, t: 10, b: 24 };
+  const pad = { l: 42, r: 12, t: 10, b: 24 };
   const plotW = w - pad.l - pad.r;
   const plotH = h - pad.t - pad.b;
 
@@ -273,6 +308,16 @@ function drawLines(canvas, series, opts = {}) {
   const xFor = i => pad.l + (n <= 1 ? 0 : i / (n - 1)) * plotW;
   const yFor = v => pad.t + (1 - (v - minY) / (maxY - minY)) * plotH;
 
+  // 背景色带
+  if (opts.bands) {
+    opts.bands.forEach(b => {
+      const y1 = yFor(b.hi), y2 = yFor(b.lo);
+      ctx.fillStyle = b.color;
+      ctx.fillRect(pad.l, Math.min(y1, y2), plotW, Math.abs(y2 - y1));
+    });
+  }
+
+  // 网格
   ctx.strokeStyle = "#e5e7eb";
   ctx.lineWidth = 1;
   ctx.font = "10px sans-serif";
@@ -287,6 +332,26 @@ function drawLines(canvas, series, opts = {}) {
     ctx.fillText(val.toFixed(1), 2, y + 3);
   }
 
+  // 参考横线
+  if (opts.hLines) {
+    opts.hLines.forEach(l => {
+      if (l.y == null || isNaN(l.y)) return;
+      const y = yFor(l.y);
+      ctx.strokeStyle = l.color || "#dc2626";
+      ctx.setLineDash([5, 4]);
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(pad.l, y);
+      ctx.lineTo(w - pad.r, y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = l.color || "#dc2626";
+      ctx.font = "10px sans-serif";
+      ctx.fillText(l.label, pad.l + 4, y - 4);
+    });
+  }
+
+  // 折线
   series.forEach(s => {
     ctx.strokeStyle = s.color;
     ctx.lineWidth = s.width || 1.8;
@@ -301,6 +366,22 @@ function drawLines(canvas, series, opts = {}) {
     ctx.stroke();
   });
 
+  // 标记点
+  if (opts.markers) {
+    opts.markers.forEach(m => {
+      if (m.index == null || m.index < 0) return;
+      const x = xFor(m.index), y = yFor(m.y);
+      if (isNaN(y)) return;
+      ctx.fillStyle = m.color;
+      ctx.beginPath();
+      ctx.arc(x, y, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    });
+  }
+
   const dates = series[0]?.data.map(p => p.x) || [];
   if (dates.length) {
     ctx.fillStyle = "#9ca3af";
@@ -313,6 +394,16 @@ function drawLines(canvas, series, opts = {}) {
       }
     });
     ctx.textAlign = "left";
+  }
+}
+
+function renderQuality(d) {
+  const q = d.data_quality || { ok: true, issues: [] };
+  if (q.ok) {
+    $("warnBanner").style.display = "none";
+  } else {
+    $("warnBanner").style.display = "block";
+    $("warnBanner").innerHTML = `<b>⚠️ 数据质量警示</b><br>` + q.issues.map(x => `• ${x}`).join("<br>");
   }
 }
 
@@ -375,11 +466,18 @@ function renderSwing(d) {
 }
 
 function render(d) {
+  renderQuality(d);
   $("updated").textContent = "更新：" + d.updated_at;
   $("cnnVal").textContent = d.cnn;
-  const cnnNote = d.cnn_status === "fallback" ? "（兜底值）" : "";
-  $("cnnState").textContent = STATE[d.level] + "（综合档位）" + cnnNote;
-  $("vixVxn").innerHTML = `${d.vix} / <span class="orange">${d.vxn}</span>`;
+  const cnnWarn = d.cnn_status === "fallback" ? " <span class='fallback-text'>（兜底值）</span>" : "";
+  $("cnnState").innerHTML = STATE[d.level] + "（综合档位）" + cnnWarn;
+
+  const vixWarn = d.vix_status === "fallback";
+  const vxnWarn = d.vxn_status === "fallback";
+  $("vixVxn").innerHTML =
+    `<span class="${vixWarn ? 'fallback-text' : ''}">${d.vix}</span> / ` +
+    `<span class="${vxnWarn ? 'fallback-text' : 'orange'}">${d.vxn}</span>` +
+    (vixWarn || vxnWarn ? ` <span class="fallback-text" style="font-size:12px;">（含兜底）</span>` : "");
   $("coeff").textContent = `当前档位：${d.state} · 观察系数：${d.coefficient}倍`;
   $("qqqBrief").textContent = `QQQ 年线 ${d.qqq.ma_dev_pct}% | 回撤 ${d.qqq.drawdown_pct}%`;
 
@@ -398,7 +496,8 @@ function render(d) {
   const qAbs = Math.abs(q.drawdown_pct);
   $("qqqDdTag").textContent = qAbs < 10 ? "常规回调区 (0~10%)" : qAbs < 20 ? "中度回撤区 (10%~20%)" : "深度回撤区";
   $("qqqPe").textContent = `${q.pe}x · ${q.percentile}%`;
-  $("qqqPeTag").textContent = `${q.label} · ${PE_SOURCE[q.pe_source] || ""}`;
+  const qFallback = q.pe_source === "config_fallback";
+  $("qqqPeTag").innerHTML = `<span class="${qFallback ? 'fallback-text' : 'blue'}">${q.label} · ${PE_SOURCE[q.pe_source] || ""}${qFallback ? "（兜底）" : ""}</span>`;
   $("qqqBar").style.width = q.percentile + "%";
 
   $("vooPrice").innerHTML = `$${v.price} <small class="${v.change_pct >= 0 ? 'red' : 'green'}">${v.change_pct >= 0 ? '+' : ''}${v.change_pct}%</small>`;
@@ -410,13 +509,15 @@ function render(d) {
   const vAbs = Math.abs(v.drawdown_pct);
   $("vooDdTag").textContent = vAbs < 10 ? "常规回调区 (0~10%)" : vAbs < 20 ? "中度回撤区 (10%~20%)" : "深度回撤区";
   $("vooPe").textContent = `${v.pe}x · ${v.percentile}%`;
-  $("vooPeTag").textContent = `${v.label} · ${PE_SOURCE[v.pe_source] || ""}`;
+  const vFallback = v.pe_source === "config_fallback";
+  $("vooPeTag").innerHTML = `<span class="${vFallback ? 'fallback-text' : 'blue'}">${v.label} · ${PE_SOURCE[v.pe_source] || ""}${vFallback ? "（兜底）" : ""}</span>`;
   $("vooBar").style.width = v.percentile + "%";
 
   renderSwing(d);
 }
 
 function renderValuation(d) {
+  $("peBasisNote").textContent = `口径：${d.pe_basis || "指数远期PE"}；分位：${d.percentile_basis || "同口径10年历史分位"}`;
   const q = d.qqq, v = d.voo;
   const line = (name, x) =>
     `${name}：<b>${x.pe}x</b> · 10年分位 <b>${x.percentile}%</b> · ${x.label}` +
@@ -455,45 +556,92 @@ function renderCharts() {
   const maKey = sym + "_ma200";
   const ddKey = sym + "_drawdown";
 
-  const priceSeries = [
+  drawLines(priceCanvas, [
     { label: "收盘", color: "#2563eb", data: useRows.map(r => ({ x: r.date, y: parseFloat(r[closeKey]) })) },
     { label: "200日均线", color: "#f59e0b", data: useRows.map(r => ({ x: r.date, y: parseFloat(r[maKey]) })) }
-  ];
-  drawLines(priceCanvas, priceSeries, {});
+  ], {});
 
-  const ddSeries = [
+  drawLines(ddCanvas, [
     { label: "回撤%", color: "#dc2626", data: useRows.map(r => ({ x: r.date, y: parseFloat(r[ddKey]) })) }
-  ];
-  drawLines(ddCanvas, ddSeries, { includeZero: true });
+  ], {
+    includeZero: true,
+    hLines: [{ y: -25, color: "#991b1b", label: "-25%目标" }]
+  });
 }
 
-function buildPeSeries(sym, historyRows, seedRows) {
-  const key = sym + "_pe";
-  const map = new Map();
-  seedRows.forEach(r => {
-    const v = parseFloat(r[key]);
-    if (!isNaN(v)) map.set(r.date, v);
+function renderWeeklyChart() {
+  const rows = window._weeklyRows || [];
+  if (!rows.length) {
+    drawEmpty(weeklyCanvas, "周线数据生成中...");
+    return;
+  }
+  const useRows = sample(rows, 300);
+  const dateToIdx = {};
+  useRows.forEach((r, i) => dateToIdx[r.date] = i);
+
+  const signals = (window._data.qqq_swing?.signals || []);
+  const closeByDate = {};
+  useRows.forEach(r => closeByDate[r.date] = parseFloat(r.close));
+
+  const markers = [];
+  signals.forEach(s => {
+    let idx = dateToIdx[s.date];
+    if (idx == null) {
+      // 找最近周
+      const d = new Date(s.date).getTime();
+      let best = -1, bestDiff = Infinity;
+      useRows.forEach((r, i) => {
+        const diff = Math.abs(new Date(r.date).getTime() - d);
+        if (diff < bestDiff) { bestDiff = diff; best = i; }
+      });
+      if (bestDiff <= 7 * 86400000) idx = best;
+    }
+    if (idx != null) {
+      markers.push({
+        index: idx,
+        y: closeByDate[useRows[idx].date],
+        color: s.type === "回调触发" ? "#dc2626" : "#16a34a"
+      });
+    }
   });
-  historyRows.forEach(r => {
-    const v = parseFloat(r[key]);
-    if (!isNaN(v)) map.set(r.date, v);
-  });
-  return Array.from(map.entries())
-    .sort((a, b) => a[0].localeCompare(b[0]))
-    .map(([x, y]) => ({ x, y }));
+
+  drawLines(weeklyCanvas, [
+    { label: "周收盘", color: "#2563eb", data: useRows.map(r => ({ x: r.date, y: parseFloat(r.close) })) },
+    { label: "20周线", color: "#f59e0b", data: useRows.map(r => ({ x: r.date, y: parseFloat(r.ma20) })) },
+    { label: "30周线", color: "#7c3aed", data: useRows.map(r => ({ x: r.date, y: parseFloat(r.ma30) })) }
+  ], { markers });
 }
 
 function renderPEChart() {
-  const historyRows = window._historyRows || [];
-  const seedRows = window._seedRows || [];
-  const data = buildPeSeries(currentSym, historyRows, seedRows);
-  if (data.length < 2) {
-    drawEmpty(peCanvas, "估值历史积累中（每日记录 PE）");
+  const sym = currentSym.toUpperCase();
+  const peHist = (window._peHistory || {})[sym] || {};
+  let series = (peHist.series || []).map(p => ({ x: p.date, y: parseFloat(p.pe) }));
+  if (series.length < 2) {
+    // 回退到本地积累
+    const historyRows = window._historyRows || [];
+    const key = currentSym + "_pe";
+    series = historyRows
+      .filter(r => !isNaN(parseFloat(r[key])))
+      .map(r => ({ x: r.date, y: parseFloat(r[key]) }));
+  }
+  if (series.length < 2) {
+    drawEmpty(peCanvas, "估值历史积累中");
     return;
   }
+
+  const min = peHist.min, med = peHist.median, max = peHist.max;
+  const hLines = [];
+  if (min != null) hLines.push({ y: min, color: "#16a34a", label: "10年最低" });
+  if (med != null) hLines.push({ y: med, color: "#6b7280", label: "10年中位" });
+  if (max != null) hLines.push({ y: max, color: "#dc2626", label: "10年最高" });
+
+  const bands = [];
+  if (min != null && med != null) bands.push({ lo: min, hi: med, color: "rgba(22,163,74,0.06)" });
+  if (med != null && max != null) bands.push({ lo: med, hi: max, color: "rgba(220,38,38,0.05)" });
+
   drawLines(peCanvas, [
-    { label: currentSym.toUpperCase() + " PE", color: "#7c3aed", data }
-  ], {});
+    { label: sym + " PE", color: "#7c3aed", data: series }
+  ], { hLines, bands });
 }
 
 function switchSym(sym) {
@@ -505,16 +653,19 @@ function switchSym(sym) {
   renderPEChart();
 }
 
-function renderAll(d, historyRows, priceRows, seedRows) {
+function renderAll(d, historyRows, priceRows, seedRows, weeklyRows, peHistory) {
   window._data = d;
   window._historyRows = historyRows;
   window._priceRows = priceRows;
   window._seedRows = seedRows;
+  window._weeklyRows = weeklyRows;
+  window._peHistory = peHistory || {};
 
   render(d);
   renderValuation(d);
   renderCharts();
   renderStats(currentSym);
+  renderWeeklyChart();
   renderPEChart();
 }
 
@@ -522,14 +673,17 @@ window.addEventListener("load", () => {
   priceCanvas = $("priceChart");
   ddCanvas = $("ddChart");
   peCanvas = $("peChart");
+  weeklyCanvas = $("weeklyChart");
 
   Promise.all([
     fetch("./data/data.json?t=" + Date.now()).then(r => r.json()),
     fetch("./data/history.csv?t=" + Date.now()).then(r => r.text()).catch(() => ""),
     fetch("./data/price_history.csv?t=" + Date.now()).then(r => r.text()).catch(() => ""),
-    fetch("./data/valuation_seed.csv?t=" + Date.now()).then(r => r.text()).catch(() => "")
-  ]).then(([d, histText, priceText, seedText]) => {
-    renderAll(d, parseCSV(histText), parseCSV(priceText), parseCSV(seedText));
+    fetch("./data/valuation_seed.csv?t=" + Date.now()).then(r => r.text()).catch(() => ""),
+    fetch("./data/qqq_weekly.csv?t=" + Date.now()).then(r => r.text()).catch(() => ""),
+    fetch("./data/pe_history.json?t=" + Date.now()).then(r => r.json()).catch(() => ({}))
+  ]).then(([d, histText, priceText, seedText, weeklyText, peHistory]) => {
+    renderAll(d, parseCSV(histText), parseCSV(priceText), parseCSV(seedText), parseCSV(weeklyText), peHistory);
   }).catch(() => {
     $("updated").textContent = "数据加载失败";
   });
@@ -538,6 +692,7 @@ window.addEventListener("load", () => {
     clearTimeout(window._resizeT);
     window._resizeT = setTimeout(() => {
       renderCharts();
+      renderWeeklyChart();
       renderPEChart();
     }, 200);
   });
