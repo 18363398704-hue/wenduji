@@ -1,33 +1,64 @@
 {
-  "updated_at": "2026-12-26 13:31 UTC",
-  "cnn": 54,
+  "updated_at": "2026-12-26 13:48 UTC",
+  "trade_date": "2026-12-24",
+  "cnn": 54.3,
+  "cnn_status": "live",
   "vix": 14.8,
+  "vix_status": "live",
   "vxn": 20.1,
+  "vxn_status": "live",
   "level": 1,
   "state": "正常市场",
   "coefficient": 1.0,
   "qqq": {
     "symbol": "QQQ",
+    "date": "2026-12-24",
     "price": 680.84,
     "change_pct": 0.53,
     "ma200": 686.63,
     "ma_dev_pct": -0.84,
     "high_all": 761.53,
     "drawdown_pct": -10.6,
-    "pe": 19.45,
+    "pe_live": 25.57,
+    "pe": 25.57,
+    "pe_source": "live",
     "percentile": 20,
-    "label": "历史低估区间"
+    "percentile_source": "config",
+    "label": "历史低估区间",
+    "history_count": 1
   },
   "voo": {
     "symbol": "VOO",
+    "date": "2026-12-24",
     "price": 680.68,
     "change_pct": 0.78,
     "ma200": 673.69,
     "ma_dev_pct": 1.04,
     "high_all": 716.28,
     "drawdown_pct": -4.97,
-    "pe": 18.08,
+    "pe_live": 22.46,
+    "pe": 22.46,
+    "pe_source": "live",
     "percentile": 44,
-    "label": "偏低合理区间"
-  }
+    "percentile_source": "config",
+    "label": "偏低合理区间",
+    "history_count": 1
+  },
+  "stats": {
+    "QQQ": {
+      "current_drawdown": -10.22,
+      "max_drawdown_10y": -35.12,
+      "avg_drawdown_10y": -6.2,
+      "pct_days_below_10": 20.7,
+      "max_drawdown_1y": -19.9
+    },
+    "VOO": {
+      "current_drawdown": -4.67,
+      "max_drawdown_10y": -33.99,
+      "avg_drawdown_10y": -4.2,
+      "pct_days_below_10": 14.6,
+      "max_drawdown_1y": -11.61
+    }
+  },
+  "history_days": 1
 }
