@@ -74,7 +74,6 @@ def extract_hom_series(data):
 
     out = []
     if isinstance(raw, dict):
-        # 兼容 {date: pe}
         for d, v in raw.items():
             val = safe_float(v)
             if d and val is not None:
@@ -125,13 +124,17 @@ def fetch_history_of_market(symbol):
         pct = sum(1 for v in vals if v < pe) / len(vals) * 100
         percentile = round(pct, 1)
 
-        if percentile < 20: label = "历史低估区间"
-        elif percentile < 40: label = "偏低合理区间"
-        elif percentile < 60: label = "合理区间"
-        elif percentile < 80: label = "偏高区间"
-        else: label = "高估区间"
+        if percentile < 20:
+            label = "历史低估区间"
+        elif percentile < 40:
+            label = "偏低合理区间"
+        elif percentile < 60:
+            label = "合理区间"
+        elif percentile < 80:
+            label = "偏高区间"
+        else:
+            label = "高估区间"
 
-        # 抽样最多 500 点供前端画图
         series = recent_10y
         if len(series) > 500:
             step = max(1, len(series) // 500)
@@ -217,15 +220,21 @@ def classify(vix, vxn, cnn):
 
 def send_feishu(text):
     url = os.environ.get("FEISHU_WEBHOOK")
-    if not url: return
-    try: requests.post(url, json={"msg_type": "text", "content": {"text": text}}, timeout=10)
-    except Exception: pass
+    if not url:
+        return
+    try:
+        requests.post(url, json={"msg_type": "text", "content": {"text": text}}, timeout=10)
+    except Exception:
+        pass
 
 def send_wecom(text):
     url = os.environ.get("WECOM_WEBHOOK")
-    if not url: return
-    try: requests.post(url, json={"msgtype": "markdown", "markdown": {"content": text}}, timeout=10)
-    except Exception: pass
+    if not url:
+        return
+    try:
+        requests.post(url, json={"msgtype": "markdown", "markdown": {"content": text}}, timeout=10)
+    except Exception:
+        pass
 
 def load_csv(path):
     if not os.path.exists(path):
@@ -287,34 +296,27 @@ def fetch_qqq_swing():
         close = float(weekly["Close"].iloc[i])
         ma20 = float(weekly["MA20"].iloc[i])
         ma30 = float(weekly["MA30"].iloc[i])
-        prev_ma20 = float(weekly["MA20"].iloc[i-1])
-        prev_ma30 = float(weekly["MA30"].iloc[i-1])
 
-        below = lambda j: (
-            float(weekly["Close"].iloc[j]) < float(weekly["MA20"].iloc[j])
-            and float(weekly["Close"].iloc[j]) < float(weekly["MA30"].iloc[j])
-        )
+        below20 = lambda j: float(weekly["Close"].iloc[j]) < float(weekly["MA20"].iloc[j])
         c0 = float(weekly["Close"].iloc[i-2])
         cum_drop = (close - c0) / c0 * 100 if c0 else 0.0
 
-        if below(i-2) and below(i-1) and below(i) and cum_drop <= -5.0:
+        # 回调触发：连续3周低于20周线 + 3周累计下跌 >= 5%
+        if below20(i-2) and below20(i-1) and below20(i) and cum_drop <= -5.0:
             signals.append({
                 "date": dt, "type": "回调触发",
                 "price": round(close, 2), "ma20": round(ma20, 2), "ma30": round(ma30, 2),
-                "detail": f"连续3周低于20/30周线，3周累跌 {cum_drop:.2f}%"
+                "detail": f"连续3周低于20周线，3周累跌 {cum_drop:.2f}%"
             })
             waiting_reentry = True
 
-        cross_up = ma20 > ma30 and prev_ma20 <= prev_ma30
+        # 重新入场：周收盘站上20/30周线（不再要求20周线上穿/高于30周线）
         above_both = close > ma20 and close > ma30
-        if waiting_reentry and (ma20 > ma30) and above_both:
-            note = "20周线>30周线且周收盘站上双均线"
-            if cross_up:
-                note += "（本周金叉）"
+        if waiting_reentry and above_both:
             signals.append({
                 "date": dt, "type": "重新入场",
                 "price": round(close, 2), "ma20": round(ma20, 2), "ma30": round(ma30, 2),
-                "detail": note
+                "detail": "周收盘站上20/30周线"
             })
             waiting_reentry = False
 
@@ -329,20 +331,16 @@ def fetch_qqq_swing():
     cur_ma30 = float(w["MA30"].iloc[last_idx])
     cur_date = w.index[last_idx].strftime("%Y-%m-%d")
 
-    below_cur = lambda j: (
-        float(w["Close"].iloc[j]) < float(w["MA20"].iloc[j])
-        and float(w["Close"].iloc[j]) < float(w["MA30"].iloc[j])
-    )
+    below20_cur = lambda j: float(w["Close"].iloc[j]) < float(w["MA20"].iloc[j])
     c1 = float(w["Close"].iloc[last_idx - 2])
     cum_drop_3w = ((cur_close - c1) / c1 * 100) if c1 else 0.0
 
-    w1_ok = below_cur(last_idx - 2)
-    w2_ok = below_cur(last_idx - 1)
-    w3_ok = below_cur(last_idx)
+    w1_ok = below20_cur(last_idx - 2)
+    w2_ok = below20_cur(last_idx - 1)
+    w3_ok = below20_cur(last_idx)
     trigger_met_now = w1_ok and w2_ok and w3_ok and cum_drop_3w <= -5.0
-    ma20_gt_ma30 = cur_ma20 > cur_ma30
     close_above_both = cur_close > cur_ma20 and cur_close > cur_ma30
-    reentry_met_now = ma20_gt_ma30 and close_above_both
+    reentry_met_now = close_above_both
 
     if waiting_reentry:
         state = "等待重新入场"
@@ -369,12 +367,11 @@ def fetch_qqq_swing():
         "ma20": round(cur_ma20, 2),
         "ma30": round(cur_ma30, 2),
         "checklist": {
-            "week1_below": bool(w1_ok),
-            "week2_below": bool(w2_ok),
-            "week3_below": bool(w3_ok),
+            "week1_below_ma20": bool(w1_ok),
+            "week2_below_ma20": bool(w2_ok),
+            "week3_below_ma20": bool(w3_ok),
             "cum_drop_3w_pct": round(cum_drop_3w, 2),
             "trigger_condition_met": bool(trigger_met_now),
-            "ma20_gt_ma30": bool(ma20_gt_ma30),
             "close_above_ma20_ma30": bool(close_above_both),
             "reentry_condition_met": bool(reentry_met_now),
         },
@@ -421,7 +418,8 @@ def build_price_history(years=5):
     stats = {}
     for sym, df in data.items():
         dd = df[f"{sym.lower()}_drawdown"].dropna()
-        if dd.empty: continue
+        if dd.empty:
+            continue
         last_date = dd.index[-1]
         one_year_cut = last_date - pd.Timedelta(days=365)
         dd_1y = dd[dd.index >= one_year_cut]
@@ -551,7 +549,6 @@ def main():
     with open("data/data.json", "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
 
-    # 推送
     cnn_note = "" if cnn_status == "live" else "（兜底）"
     swing_note = ""
     if swing:
