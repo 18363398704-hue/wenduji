@@ -1,0 +1,33 @@
+{
+  "updated_at": "2026-12-26 13:31 UTC",
+  "cnn": 54,
+  "vix": 14.8,
+  "vxn": 20.1,
+  "level": 1,
+  "state": "正常市场",
+  "coefficient": 1.0,
+  "qqq": {
+    "symbol": "QQQ",
+    "price": 680.84,
+    "change_pct": 0.53,
+    "ma200": 686.63,
+    "ma_dev_pct": -0.84,
+    "high_all": 761.53,
+    "drawdown_pct": -10.6,
+    "pe": 19.45,
+    "percentile": 20,
+    "label": "历史低估区间"
+  },
+  "voo": {
+    "symbol": "VOO",
+    "price": 680.68,
+    "change_pct": 0.78,
+    "ma200": 673.69,
+    "ma_dev_pct": 1.04,
+    "high_all": 716.28,
+    "drawdown_pct": -4.97,
+    "pe": 18.08,
+    "percentile": 44,
+    "label": "偏低合理区间"
+  }
+}
