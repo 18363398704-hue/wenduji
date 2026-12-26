@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>美东温度计 · 历史版</title>
+<title>美东温度计 · 波段历史版</title>
 <style>
   body { background:#f4f6f9; font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif; margin:0; padding:16px; color:#1f2937; }
   .container { max-width:440px; margin:0 auto; }
@@ -38,12 +38,24 @@
   .stat-item { background:#f9fafb; border-radius:8px; padding:6px 8px; font-size:11px; color:#6b7280; }
   .stat-item b { display:block; font-size:13px; color:#1f2937; margin-top:2px; }
   .valuation-line { font-size:12px; color:#374151; margin:6px 0; line-height:1.5; }
+  .badge { display:inline-block; padding:3px 8px; border-radius:999px; font-size:11px; font-weight:600; }
+  .badge-normal { background:#dcfce7; color:#166534; }
+  .badge-trigger { background:#fee2e2; color:#991b1b; }
+  .badge-wait { background:#fef3c7; color:#92400e; }
+  .checklist { list-style:none; padding:0; margin:8px 0 0; font-size:12px; }
+  .checklist li { display:flex; justify-content:space-between; padding:5px 0; border-bottom:1px dashed #e5e7eb; }
+  .ok { color:#16a34a; font-weight:600; }
+  .no { color:#9ca3af; }
+  .signal-list { max-height:180px; overflow-y:auto; margin-top:6px; }
+  .signal-item { font-size:11px; padding:6px 0; border-bottom:1px solid #f3f4f6; }
+  .signal-type-trigger { color:#dc2626; font-weight:700; }
+  .signal-type-reentry { color:#16a34a; font-weight:700; }
 </style>
 </head>
 <body>
 <div class="container">
   <div class="header">
-    <span>🎯 美东温度计 · 历史版</span>
+    <span>🎯 美东温度计 · 波段历史版</span>
     <span id="updated">加载中...</span>
   </div>
 
@@ -74,6 +86,29 @@
         <tr data-lv="5"><td>极端恐慌</td><td>≥40</td><td>≥50</td><td>&lt;5</td><td>4倍</td></tr>
       </tbody>
     </table>
+  </div>
+
+  <div class="card">
+    <h3>QQQ 波段规则</h3>
+    <div style="margin-bottom:8px;">
+      <span id="swingStateBadge" class="badge badge-normal">加载中...</span>
+    </div>
+    <div class="sub" id="swingWeekInfo">--</div>
+
+    <h4>回调触发检查（连续3周）</h4>
+    <ul class="checklist" id="callbackChecklist"></ul>
+
+    <h4>重新入场检查</h4>
+    <ul class="checklist" id="reentryChecklist"></ul>
+
+    <h4>历史回撤监测（目标 -25%）</h4>
+    <div class="sub" id="ddMonitorText">--</div>
+    <div class="bar" style="height:10px; margin-top:8px;">
+      <div id="ddProgress" style="width:0%; background:#dc2626;"></div>
+    </div>
+
+    <h4>QQQ 信号历史记录</h4>
+    <div class="signal-list" id="signalList">暂无记录</div>
   </div>
 
   <div class="grid-2">
@@ -128,14 +163,14 @@
   </div>
 
   <div class="card">
-    <h3>估值历史库</h3>
+    <h3>估值温度计（远期 PE + 10年分位）</h3>
     <div id="valuationBox" class="sub">加载中...</div>
     <h4>PE 历史</h4>
     <div class="chart-legend">
       <span><i class="legend-dot" style="background:#7c3aed"></i>当前品种 PE</span>
     </div>
     <canvas id="peChart" style="height:120px;"></canvas>
-    <div class="tag" id="peNote">每日收盘后自动记录；可导入 valuation_seed.csv 补充历史</div>
+    <div class="tag" id="peNote">每日收盘后自动记录；优先 History of Market，失败回退配置</div>
   </div>
 
   <div class="footer">公开数据仅供参考，不构成投资建议</div>
@@ -143,8 +178,19 @@
 
 <script>
 const STATE = ["极度贪婪","正常市场","轻度恐慌","明显恐慌","高度恐慌","极端恐慌"];
-const PE_SOURCE = { live: "实时", seed: "历史种子", config: "配置兜底" };
-const PCT_SOURCE = { history: "历史库", config: "配置种子" };
+const PE_SOURCE = {
+  history_of_market: "History of Market",
+  live: "实时",
+  seed: "历史种子",
+  config_fallback: "配置兜底",
+  config: "配置兜底"
+};
+const PCT_SOURCE = {
+  history_of_market: "10年历史库",
+  history: "历史库",
+  config_fallback: "配置兜底",
+  config: "配置兜底"
+};
 const $ = id => document.getElementById(id);
 let currentSym = "qqq";
 let priceCanvas, ddCanvas, peCanvas;
@@ -270,6 +316,64 @@ function drawLines(canvas, series, opts = {}) {
   }
 }
 
+function renderSwing(d) {
+  const sw = d.qqq_swing;
+  if (!sw) {
+    $("swingStateBadge").textContent = "暂无波段数据";
+    return;
+  }
+  const badge = $("swingStateBadge");
+  badge.textContent = "当前状态：" + sw.state;
+  badge.className = "badge " + (
+    sw.state.includes("回调触发") ? "badge-trigger" :
+    sw.state.includes("等待重新入场") ? "badge-wait" : "badge-normal"
+  );
+
+  $("swingWeekInfo").textContent =
+    `最近完成周：${sw.current_week_date} | 周收盘 $${sw.current_close} | 20周线 $${sw.ma20} | 30周线 $${sw.ma30}`;
+
+  const ck = sw.checklist;
+  const item = (label, ok, extra="") =>
+    `<li><span>${label}${extra ? "（"+extra+"）" : ""}</span><span class="${ok ? 'ok' : 'no'}">${ok ? "满足" : "未满足"}</span></li>`;
+
+  $("callbackChecklist").innerHTML =
+    item("第一周收盘低于20/30周线", ck.week1_below) +
+    item("第二周收盘低于20/30周线", ck.week2_below) +
+    item("第三周收盘低于20/30周线", ck.week3_below) +
+    item("三周累计下跌超过5%", ck.cum_drop_3w_pct <= -5, ck.cum_drop_3w_pct + "%") +
+    item("回调三条件同时成立", ck.trigger_condition_met);
+
+  $("reentryChecklist").innerHTML =
+    item("20周线高于/上穿30周线", ck.ma20_gt_ma30) +
+    item("周收盘站上两条均线", ck.close_above_ma20_ma30) +
+    item("重新入场两条件同时满足", ck.reentry_condition_met);
+
+  const dm = sw.drawdown_monitor;
+  if (dm.reached_target) {
+    $("ddMonitorText").innerHTML = `当前回撤 <b class="red">${dm.current_drawdown_pct}%</b>，已触及/超过 25% 最大回撤目标。`;
+    $("ddProgress").style.width = "100%";
+  } else {
+    $("ddMonitorText").innerHTML =
+      `当前回撤 <b>${dm.current_drawdown_pct}%</b>；距 -25% 目标还差 <b>${dm.gap_to_target_pct_points} 个百分点</b>；` +
+      `目标价 $${dm.target_price}，还需再跌 <b>${Math.abs(dm.further_drop_needed_pct).toFixed(2)}%</b>。`;
+    const pct = Math.min(100, Math.max(0, Math.abs(dm.current_drawdown_pct) / 25 * 100));
+    $("ddProgress").style.width = pct.toFixed(1) + "%";
+  }
+
+  const list = sw.signals || [];
+  if (!list.length) {
+    $("signalList").textContent = "暂无触发记录";
+  } else {
+    $("signalList").innerHTML = list.slice().reverse().map(s => {
+      const cls = s.type === "回调触发" ? "signal-type-trigger" : "signal-type-reentry";
+      return `<div class="signal-item">
+        <span class="${cls}">${s.type}</span> · ${s.date} · $${s.price}
+        <div class="tag">${s.detail || ""}</div>
+      </div>`;
+    }).join("");
+  }
+}
+
 function render(d) {
   $("updated").textContent = "更新：" + d.updated_at;
   $("cnnVal").textContent = d.cnn;
@@ -308,12 +412,18 @@ function render(d) {
   $("vooPe").textContent = `${v.pe}x · ${v.percentile}%`;
   $("vooPeTag").textContent = `${v.label} · ${PE_SOURCE[v.pe_source] || ""}`;
   $("vooBar").style.width = v.percentile + "%";
+
+  renderSwing(d);
 }
 
 function renderValuation(d) {
   const q = d.qqq, v = d.voo;
-  const line = (name, x) => `${name}：${x.pe}x · 分位 ${x.percentile}% · ${x.label}（PE：${PE_SOURCE[x.pe_source] || x.pe_source}；分位：${PCT_SOURCE[x.percentile_source] || x.percentile_source}，历史库 ${x.history_count || 0} 条）`;
-  $("valuationBox").innerHTML = `<div class="valuation-line">${line("QQQ", q)}</div><div class="valuation-line">${line("VOO", v)}</div>`;
+  const line = (name, x) =>
+    `${name}：<b>${x.pe}x</b> · 10年分位 <b>${x.percentile}%</b> · ${x.label}` +
+    `<span class="tag">（PE来源：${PE_SOURCE[x.pe_source] || x.pe_source}；分位：${PCT_SOURCE[x.percentile_source] || x.percentile_source}，历史 ${x.history_count || 0} 条）</span>`;
+  $("valuationBox").innerHTML =
+    `<div class="valuation-line">${line("QQQ", q)}</div>` +
+    `<div class="valuation-line">${line("VOO", v)}</div>`;
 }
 
 function fmtPct(v) {
