@@ -53,7 +53,6 @@
   .signal-type-reentry { color:#16a34a; font-weight:700; }
   .warn-banner { background:#fef2f2; border:1px solid #fecaca; color:#991b1b; border-radius:12px; padding:10px 12px; font-size:12px; line-height:1.5; margin-bottom:14px; }
   .fallback-text { color:#dc2626; font-weight:600; }
-  .section-title { font-size:13px; font-weight:700; margin:18px 0 8px; color:#111827; }
   @media (min-width: 860px) {
     body { padding: 24px; }
     .container { max-width: 1080px; }
@@ -108,10 +107,10 @@
       </div>
       <div class="sub" id="swingWeekInfo">--</div>
 
-      <h4>回调触发检查（连续3周）</h4>
+      <h4>回调触发检查（连续3周低于20周线 + 累跌≥5%）</h4>
       <ul class="checklist" id="callbackChecklist"></ul>
 
-      <h4>重新入场检查</h4>
+      <h4>重新入场检查（周收盘站上20/30周线）</h4>
       <ul class="checklist" id="reentryChecklist"></ul>
 
       <h4>历史回撤监测（目标 -25%）</h4>
@@ -280,7 +279,9 @@ function drawLines(canvas, series, opts = {}) {
   series.forEach(s => s.data.forEach(p => {
     if (p.y != null && !isNaN(p.y)) allY.push(p.y);
   }));
-  if (opts.hLines) opts.hLines.forEach(l => allY.push(l.y));
+  if (opts.hLines) opts.hLines.forEach(l => {
+    if (l.y != null && !isNaN(l.y)) allY.push(l.y);
+  });
   if (!allY.length) {
     ctx.fillStyle = "#9ca3af";
     ctx.font = "12px sans-serif";
@@ -308,7 +309,6 @@ function drawLines(canvas, series, opts = {}) {
   const xFor = i => pad.l + (n <= 1 ? 0 : i / (n - 1)) * plotW;
   const yFor = v => pad.t + (1 - (v - minY) / (maxY - minY)) * plotH;
 
-  // 背景色带
   if (opts.bands) {
     opts.bands.forEach(b => {
       const y1 = yFor(b.hi), y2 = yFor(b.lo);
@@ -317,7 +317,6 @@ function drawLines(canvas, series, opts = {}) {
     });
   }
 
-  // 网格
   ctx.strokeStyle = "#e5e7eb";
   ctx.lineWidth = 1;
   ctx.font = "10px sans-serif";
@@ -332,7 +331,6 @@ function drawLines(canvas, series, opts = {}) {
     ctx.fillText(val.toFixed(1), 2, y + 3);
   }
 
-  // 参考横线
   if (opts.hLines) {
     opts.hLines.forEach(l => {
       if (l.y == null || isNaN(l.y)) return;
@@ -351,7 +349,6 @@ function drawLines(canvas, series, opts = {}) {
     });
   }
 
-  // 折线
   series.forEach(s => {
     ctx.strokeStyle = s.color;
     ctx.lineWidth = s.width || 1.8;
@@ -366,7 +363,6 @@ function drawLines(canvas, series, opts = {}) {
     ctx.stroke();
   });
 
-  // 标记点
   if (opts.markers) {
     opts.markers.forEach(m => {
       if (m.index == null || m.index < 0) return;
@@ -423,21 +419,24 @@ function renderSwing(d) {
   $("swingWeekInfo").textContent =
     `最近完成周：${sw.current_week_date} | 周收盘 $${sw.current_close} | 20周线 $${sw.ma20} | 30周线 $${sw.ma30}`;
 
-  const ck = sw.checklist;
+  const ck = sw.checklist || {};
   const item = (label, ok, extra="") =>
     `<li><span>${label}${extra ? "（"+extra+"）" : ""}</span><span class="${ok ? 'ok' : 'no'}">${ok ? "满足" : "未满足"}</span></li>`;
 
+  const w1 = ck.week1_below_ma20 ?? ck.week1_below ?? false;
+  const w2 = ck.week2_below_ma20 ?? ck.week2_below ?? false;
+  const w3 = ck.week3_below_ma20 ?? ck.week3_below ?? false;
+
   $("callbackChecklist").innerHTML =
-    item("第一周收盘低于20/30周线", ck.week1_below) +
-    item("第二周收盘低于20/30周线", ck.week2_below) +
-    item("第三周收盘低于20/30周线", ck.week3_below) +
+    item("第一周收盘低于20周线", w1) +
+    item("第二周收盘低于20周线", w2) +
+    item("第三周收盘低于20周线", w3) +
     item("三周累计下跌超过5%", ck.cum_drop_3w_pct <= -5, ck.cum_drop_3w_pct + "%") +
-    item("回调三条件同时成立", ck.trigger_condition_met);
+    item("回调条件同时成立", ck.trigger_condition_met);
 
   $("reentryChecklist").innerHTML =
-    item("20周线高于/上穿30周线", ck.ma20_gt_ma30) +
-    item("周收盘站上两条均线", ck.close_above_ma20_ma30) +
-    item("重新入场两条件同时满足", ck.reentry_condition_met);
+    item("周收盘站上20/30周线", ck.close_above_ma20_ma30) +
+    item("重新入场条件满足", ck.reentry_condition_met);
 
   const dm = sw.drawdown_monitor;
   if (dm.reached_target) {
@@ -587,7 +586,6 @@ function renderWeeklyChart() {
   signals.forEach(s => {
     let idx = dateToIdx[s.date];
     if (idx == null) {
-      // 找最近周
       const d = new Date(s.date).getTime();
       let best = -1, bestDiff = Infinity;
       useRows.forEach((r, i) => {
@@ -617,7 +615,6 @@ function renderPEChart() {
   const peHist = (window._peHistory || {})[sym] || {};
   let series = (peHist.series || []).map(p => ({ x: p.date, y: parseFloat(p.pe) }));
   if (series.length < 2) {
-    // 回退到本地积累
     const historyRows = window._historyRows || [];
     const key = currentSym + "_pe";
     series = historyRows
