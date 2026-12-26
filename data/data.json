@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-26 14:32 UTC",
+  "updated_at": "2026-12-26 14:50 UTC",
   "trade_date": "2026-12-24",
   "cnn": 54.3,
   "cnn_status": "live",
@@ -24,7 +24,10 @@
     "label": "合理区间",
     "pe_source": "history_of_market",
     "percentile_source": "history_of_market",
-    "history_count": 502
+    "history_count": 502,
+    "min_10y": 16.02,
+    "median_10y": 23.54,
+    "max_10y": 29.63
   },
   "voo": {
     "symbol": "VOO",
@@ -40,7 +43,16 @@
     "label": "合理区间",
     "pe_source": "history_of_market",
     "percentile_source": "history_of_market",
-    "history_count": 502
+    "history_count": 502,
+    "min_10y": 13.86,
+    "median_10y": 19.09,
+    "max_10y": 23.02
+  },
+  "pe_basis": "指数远期PE（Forward P/E, NTM），非ETF自身TTM PE",
+  "percentile_basis": "与PE同口径的10年历史分位",
+  "data_quality": {
+    "ok": true,
+    "issues": []
   },
   "qqq_swing": {
     "state": "等待重新入场",
