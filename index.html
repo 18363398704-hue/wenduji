@@ -57,25 +57,19 @@ canvas{width:100%;display:block;background:#fff;border-radius:8px}
 .warn-banner{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:12px;padding:10px 12px;font-size:12px;margin-bottom:14px}
 .fallback-text{color:#dc2626;font-weight:600}
 .chart-hint{font-size:10px;color:#9ca3af;text-align:center;margin-top:4px}
-.key-levels{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
-.kl-item{background:#fff;border-radius:12px;padding:10px 8px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.04)}
-.kl-label{font-size:10px;color:#6b7280}
-.kl-val{font-size:14px;font-weight:700;margin-top:3px}
-.kl-sub{font-size:10px;color:#9ca3af;margin-top:2px}
 .term-row{display:flex;justify-content:space-between;gap:8px}
 .term-val{font-size:20px;font-weight:700}
 .term-note{font-size:11px;color:#4b5563;margin-top:8px;line-height:1.5}
-.sent-row{margin-top:10px}
-.sent-head{display:flex;justify-content:space-between;font-size:12px;color:#374151}
-.sent-bar{height:8px;background:#e5e7eb;border-radius:4px;margin-top:4px;overflow:hidden}
-.sent-bar>div{height:100%;background:#f59e0b;border-radius:4px}
-details.macro{background:#fff;border-radius:14px;padding:12px 16px;margin-bottom:14px;box-shadow:0 2px 8px rgba(0,0,0,.04)}
-details.macro summary{cursor:pointer;font-size:13px;font-weight:600}
 .macro-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 .macro-item{background:#f9fafb;border-radius:10px;padding:8px 10px;font-size:12px;color:#6b7280}
 .macro-item b{display:block;font-size:15px;color:#111827;margin-top:3px}
+details.card{padding:0}
+details.card>summary{padding:14px 16px;cursor:pointer;font-size:14px;font-weight:600;list-style:none;outline:none}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary::after{content:"▾";float:right;color:#9ca3af}
+details.card[open]>summary::after{content:"▴"}
+.card-body{padding:0 16px 16px}
 @media(min-width:860px){body{padding:24px}.container{max-width:1080px}.desktop-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}.desktop-grid .card{margin-bottom:0}}
-@media(max-width:380px){.key-levels{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
 <body>
@@ -87,76 +81,90 @@ details.macro summary{cursor:pointer;font-size:13px;font-weight:600}
 
   <div id="warnBanner" class="warn-banner" style="display:none"></div>
 
-  <div class="key-levels">
-    <div class="kl-item"><div class="kl-label">20周线</div><div class="kl-val" id="klMa20">--</div><div class="kl-sub">波段防守参考</div></div>
-    <div class="kl-item"><div class="kl-label">200日线</div><div class="kl-val" id="klMa200">--</div><div class="kl-sub">长期趋势线</div></div>
-    <div class="kl-item"><div class="kl-label">-25% 目标</div><div class="kl-val" id="klTarget">--</div><div class="kl-sub">最大回撤目标价</div></div>
-    <div class="kl-item"><div class="kl-label">距目标</div><div class="kl-val" id="klGap">--</div><div class="kl-sub" id="klGapSub">--</div></div>
-  </div>
-
   <div class="grid-2">
     <div class="card"><h3>CNN 恐慌贪婪</h3><div class="big-num" id="cnnVal">--</div><div class="sub" style="text-align:center" id="cnnState">--</div></div>
     <div class="card"><h3>VIX / VXN</h3><div style="font-size:22px;font-weight:700;margin-top:6px" id="vixVxn">-- / --</div><div class="sub blue" id="coeff">观察系数：--</div><div class="sub" id="qqqBrief">QQQ 年线 -- | 回撤 --</div></div>
   </div>
 
-  <div class="card">
-    <h3>VIX 期限结构</h3>
-    <div class="term-row">
-      <div><div class="tag">VIX（近月）</div><div class="term-val" id="termVix">--</div></div>
-      <div><div class="tag">VIX3M（3个月）</div><div class="term-val" id="termVix3m">--</div></div>
-      <div><div class="tag">价差 (3M - VIX)</div><div class="term-val" id="termSpread">--</div></div>
+  <details class="card" open>
+    <summary>VIX 期限结构</summary>
+    <div class="card-body">
+      <div class="term-row">
+        <div><div class="tag">VIX（近月）</div><div class="term-val" id="termVix">--</div></div>
+        <div><div class="tag">VIX3M（3个月）</div><div class="term-val" id="termVix3m">--</div></div>
+        <div><div class="tag">价差 (3M - VIX)</div><div class="term-val" id="termSpread">--</div></div>
+      </div>
+      <div style="margin-top:8px"><span id="termBadge" class="badge badge-normal">--</span></div>
+      <div class="term-note" id="termNote">--</div>
     </div>
-    <div style="margin-top:8px"><span id="termBadge" class="badge badge-normal">--</span></div>
-    <div class="term-note" id="termNote">--</div>
-  </div>
+  </details>
 
-  <div class="card">
-    <h3>情绪温度计 · 10年历史分位（2016至今）</h3>
-    <div class="sent-row"><div class="sent-head"><span>CNN 恐慌贪婪</span><span id="sentCnnTxt">--</span></div><div class="sent-bar"><div id="sentCnnBar" style="width:0%"></div></div></div>
-    <div class="sent-row"><div class="sent-head"><span>VIX</span><span id="sentVixTxt">--</span></div><div class="sent-bar"><div id="sentVixBar" style="width:0%"></div></div></div>
-    <div class="sent-row"><div class="sent-head"><span>VXN</span><span id="sentVxnTxt">--</span></div><div class="sent-bar"><div id="sentVxnBar" style="width:0%"></div></div></div>
-    <div class="tag" style="margin-top:8px">分位表示当前值在过去10年样本中的位置（越高=越恐慌，CNN越高=越贪婪）</div>
-  </div>
+  <details class="card" open>
+    <summary>VIX 走势（2016至今 · 6档分层 · 可调节）</summary>
+    <div class="card-body">
+      <div class="btn-row">
+        <button onclick="applyVixPreset('all')">2016至今</button>
+        <button onclick="applyVixPreset('10y')">近10年</button>
+        <button onclick="applyVixPreset('5y')">近5年</button>
+        <button onclick="applyVixPreset('1y')">近1年</button>
+        <button onclick="zoomVix(0.7)">放大 +</button>
+        <button onclick="zoomVix(1.4)">缩小 -</button>
+      </div>
+      <div class="date-row">
+        <input type="date" id="vixStart" onchange="onVixDateChange('start')">
+        <span>至</span>
+        <input type="date" id="vixEnd" onchange="onVixDateChange('end')">
+      </div>
+      <div class="tag" id="vixRangeInfo">--</div>
+      <canvas id="vixChart" style="height:180px"></canvas>
+      <div class="chart-hint">左右拖动 · 双指/滚轮缩放 · 日期可自定义</div>
+      <div class="tag">分层：<span style="color:#16a34a">极度贪婪 &lt;12</span> / 正常 12–20 / 轻度 20–25 / 明显 25–30 / 高度 30–40 / 极端 ≥40</div>
+    </div>
+  </details>
 
-  <div class="card">
-    <h3>6档情绪分级速查</h3>
-    <table>
-      <thead><tr><th>市场状态</th><th>VIX</th><th>VXN</th><th>CNN</th><th>观察系数</th></tr></thead>
-      <tbody id="gradeBody">
-        <tr data-lv="0"><td>极度贪婪</td><td>&lt;12</td><td>&lt;18</td><td>≥75</td><td>0.5倍</td></tr>
-        <tr data-lv="1"><td>正常市场</td><td>12–20</td><td>18–25</td><td>45–74</td><td>1倍</td></tr>
-        <tr data-lv="2"><td>轻度恐慌</td><td>20–25</td><td>25–30</td><td>25–44</td><td>1.5倍</td></tr>
-        <tr data-lv="3"><td>明显恐慌</td><td>25–30</td><td>30–40</td><td>15–24</td><td>2倍</td></tr>
-        <tr data-lv="4"><td>高度恐慌</td><td>30–40</td><td>40–50</td><td>5–14</td><td>3倍</td></tr>
-        <tr data-lv="5"><td>极端恐慌</td><td>≥40</td><td>≥50</td><td>&lt;5</td><td>4倍</td></tr>
-      </tbody>
-    </table>
-  </div>
+  <details class="card">
+    <summary>6档情绪分级速查</summary>
+    <div class="card-body">
+      <table>
+        <thead><tr><th>市场状态</th><th>VIX</th><th>VXN</th><th>CNN</th><th>观察系数</th></tr></thead>
+        <tbody id="gradeBody">
+          <tr data-lv="0"><td>极度贪婪</td><td>&lt;12</td><td>&lt;18</td><td>≥75</td><td>0.5倍</td></tr>
+          <tr data-lv="1"><td>正常市场</td><td>12–20</td><td>18–25</td><td>45–74</td><td>1倍</td></tr>
+          <tr data-lv="2"><td>轻度恐慌</td><td>20–25</td><td>25–30</td><td>25–44</td><td>1.5倍</td></tr>
+          <tr data-lv="3"><td>明显恐慌</td><td>25–30</td><td>30–40</td><td>15–24</td><td>2倍</td></tr>
+          <tr data-lv="4"><td>高度恐慌</td><td>30–40</td><td>40–50</td><td>5–14</td><td>3倍</td></tr>
+          <tr data-lv="5"><td>极端恐慌</td><td>≥40</td><td>≥50</td><td>&lt;5</td><td>4倍</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
 
   <div class="desktop-grid">
-    <div class="card">
-      <h3>QQQ 波段规则</h3>
-      <div style="margin-bottom:8px"><span id="swingStateBadge" class="badge badge-normal">加载中...</span></div>
-      <div class="sub" id="swingWeekInfo">--</div>
-      <h4>回调触发检查（连续3周低于20周线 + 累跌≥5%）</h4>
-      <ul class="checklist" id="callbackChecklist"></ul>
-      <h4>重新入场检查（周收盘站上20/30周线）</h4>
-      <ul class="checklist" id="reentryChecklist"></ul>
-      <h4>历史回撤监测（目标 -25%）</h4>
-      <div class="sub" id="ddMonitorText">--</div>
-      <div class="bar" style="height:10px;margin-top:8px"><div id="ddProgress" style="width:0%;background:#dc2626"></div></div>
-      <h4>QQQ 周线图（近5年 + 20/30周线 + 信号）</h4>
-      <div class="chart-legend">
-        <span><i class="legend-dot" style="background:#2563eb"></i>周收盘</span>
-        <span><i class="legend-dot" style="background:#f59e0b"></i>20周线</span>
-        <span><i class="legend-dot" style="background:#7c3aed"></i>30周线</span>
-        <span><i class="legend-dot" style="background:#dc2626"></i>回调触发</span>
-        <span><i class="legend-dot" style="background:#16a34a"></i>重新入场</span>
+    <details class="card" open>
+      <summary>QQQ 波段规则</summary>
+      <div class="card-body">
+        <div style="margin-bottom:8px"><span id="swingStateBadge" class="badge badge-normal">加载中...</span></div>
+        <div class="sub" id="swingWeekInfo">--</div>
+        <h4>回调触发检查（连续3周低于20周线 + 累跌≥5%）</h4>
+        <ul class="checklist" id="callbackChecklist"></ul>
+        <h4>重新入场检查（周收盘站上20/30周线）</h4>
+        <ul class="checklist" id="reentryChecklist"></ul>
+        <h4>历史回撤监测（目标 -25%）</h4>
+        <div class="sub" id="ddMonitorText">--</div>
+        <div class="bar" style="height:10px;margin-top:8px"><div id="ddProgress" style="width:0%;background:#dc2626"></div></div>
+        <h4>QQQ 周线图（近5年 + 20/30周线 + 信号）</h4>
+        <div class="chart-legend">
+          <span><i class="legend-dot" style="background:#2563eb"></i>周收盘</span>
+          <span><i class="legend-dot" style="background:#f59e0b"></i>20周线</span>
+          <span><i class="legend-dot" style="background:#7c3aed"></i>30周线</span>
+          <span><i class="legend-dot" style="background:#dc2626"></i>回调触发</span>
+          <span><i class="legend-dot" style="background:#16a34a"></i>重新入场</span>
+        </div>
+        <canvas id="weeklyChart" style="height:190px"></canvas>
+        <h4>QQQ 信号历史记录</h4>
+        <div class="signal-list" id="signalList">暂无记录</div>
       </div>
-      <canvas id="weeklyChart" style="height:190px"></canvas>
-      <h4>QQQ 信号历史记录</h4>
-      <div class="signal-list" id="signalList">暂无记录</div>
-    </div>
+    </details>
 
     <div>
       <div class="grid-2">
@@ -178,70 +186,85 @@ details.macro summary{cursor:pointer;font-size:13px;font-weight:600}
         </div>
       </div>
 
-      <div class="card">
-        <h3>历史走势（1999至今 · 可拖动/缩放）</h3>
-        <div class="btn-row">
-          <button id="btnQQQ" class="active" onclick="switchSym('qqq')">QQQ</button>
-          <button id="btnVOO" onclick="switchSym('voo')">VOO</button>
+      <details class="card" open>
+        <summary>历史走势（1999至今 · 可拖动/缩放）</summary>
+        <div class="card-body">
+          <div class="btn-row">
+            <button id="btnQQQ" class="active" onclick="switchSym('qqq')">QQQ</button>
+            <button id="btnVOO" onclick="switchSym('voo')">VOO</button>
+          </div>
+          <div class="btn-row">
+            <button onclick="applyPreset('all')">1999至今</button>
+            <button onclick="applyPreset('10y')">近10年</button>
+            <button onclick="applyPreset('5y')">近5年</button>
+            <button onclick="applyPreset('1y')">近1年</button>
+            <button onclick="zoomChart(0.7)">放大 +</button>
+            <button onclick="zoomChart(1.4)">缩小 -</button>
+          </div>
+          <div class="date-row">
+            <input type="date" id="chartStart" onchange="onDateInputChange('start')">
+            <span>至</span>
+            <input type="date" id="chartEnd" onchange="onDateInputChange('end')">
+          </div>
+          <div class="tag" id="rangeInfo">--</div>
+          <div class="chart-legend" style="margin-top:6px">
+            <span><i class="legend-dot" style="background:#2563eb"></i>收盘</span>
+            <span><i class="legend-dot" style="background:#f59e0b"></i>200日均线</span>
+          </div>
+          <canvas id="priceChart" style="height:180px"></canvas>
+          <div class="chart-hint">左右拖动查看 · 双指/滚轮缩放 · 上方可自定义日期</div>
+          <h4>回撤曲线（含 -25% 目标线）</h4>
+          <div class="chart-legend">
+            <span><i class="legend-dot" style="background:#dc2626"></i>回撤 %</span>
+            <span><i class="legend-dot" style="background:#991b1b"></i>-25% 目标</span>
+          </div>
+          <canvas id="ddChart" style="height:140px"></canvas>
+          <div class="tag" style="margin-top:6px">说明：VOO 2010年上市前使用 SPY 按衔接日比例换算拼接。</div>
+          <div class="stats-grid" id="ddStats"></div>
         </div>
-        <div class="btn-row">
-          <button onclick="applyPreset('all')">1999至今</button>
-          <button onclick="applyPreset('10y')">近10年</button>
-          <button onclick="applyPreset('5y')">近5年</button>
-          <button onclick="applyPreset('1y')">近1年</button>
-          <button onclick="zoomChart(0.7)">放大 +</button>
-          <button onclick="zoomChart(1.4)">缩小 -</button>
-        </div>
-        <div class="date-row">
-          <input type="date" id="chartStart" onchange="onDateInputChange('start')">
-          <span>至</span>
-          <input type="date" id="chartEnd" onchange="onDateInputChange('end')">
-        </div>
-        <div class="tag" id="rangeInfo">--</div>
-        <div class="chart-legend" style="margin-top:6px">
-          <span><i class="legend-dot" style="background:#2563eb"></i>收盘</span>
-          <span><i class="legend-dot" style="background:#f59e0b"></i>200日均线</span>
-        </div>
-        <canvas id="priceChart" style="height:180px"></canvas>
-        <div class="chart-hint">左右拖动查看 · 双指/滚轮缩放 · 上方可自定义日期</div>
-        <h4>回撤曲线（含 -25% 目标线）</h4>
-        <div class="chart-legend">
-          <span><i class="legend-dot" style="background:#dc2626"></i>回撤 %</span>
-          <span><i class="legend-dot" style="background:#991b1b"></i>-25% 目标</span>
-        </div>
-        <canvas id="ddChart" style="height:120px"></canvas>
-        <div class="tag" style="margin-top:6px">说明：VOO 2010年上市前使用 SPY 按衔接日比例换算拼接。</div>
-        <div class="stats-grid" id="ddStats"></div>
-      </div>
+      </details>
     </div>
   </div>
 
-  <details class="macro">
+  <details class="card">
     <summary>🌐 宏观锚（10Y美债 + 下次FOMC）</summary>
-    <div class="macro-grid">
-      <div class="macro-item">10Y 美债收益率<b id="macroTnx">--</b><span id="macroTnxChg" class="tag">--</span></div>
-      <div class="macro-item">下次 FOMC<b id="macroFomc">--</b><span id="macroFomcDays" class="tag">--</span></div>
+    <div class="card-body">
+      <div class="macro-grid">
+        <div class="macro-item">10Y 美债收益率<b id="macroTnx">--</b><span id="macroTnxChg" class="tag">--</span></div>
+        <div class="macro-item">下次 FOMC<b id="macroFomc">--</b><span id="macroFomcDays" class="tag">--</span></div>
+      </div>
+      <h4>10Y 美债收益率历史（2016至今）</h4>
+      <canvas id="macroChart" style="height:120px"></canvas>
     </div>
   </details>
 
-  <div class="card">
-    <h3>估值温度计（远期 PE + 10年分位 + PE TTM）</h3>
-    <div class="tag" id="peBasisNote" style="margin-bottom:8px"></div>
-    <div id="valuationBox" class="sub">加载中...</div>
-    <div class="ttm-box" id="ttmBox">TTM PE 加载中...</div>
-    <h4>10年远期 PE 历史（含最高/中位/最低参考）</h4>
-    <div class="chart-legend">
-      <span><i class="legend-dot" style="background:#7c3aed"></i>PE 历史</span>
-      <span><i class="legend-dot" style="background:#6b7280"></i>10年中位</span>
-      <span><i class="legend-dot" style="background:#dc2626"></i>10年最高</span>
-      <span><i class="legend-dot" style="background:#16a34a"></i>10年最低</span>
+  <details class="card" open>
+    <summary>估值温度计（远期 PE + 10年分位 + PE TTM）</summary>
+    <div class="card-body">
+      <div class="tag" id="peBasisNote" style="margin-bottom:8px"></div>
+      <div id="valuationBox" class="sub">加载中...</div>
+      <div class="ttm-box" id="ttmBox">TTM PE 加载中...</div>
+      <div class="tag" id="peTtmNote">--</div>
+      <h4>PE TTM 历史走势（VOO 月度回填 + 每日更新；QQQ 每日积累）</h4>
+      <div class="chart-legend">
+        <span><i class="legend-dot" style="background:#2563eb"></i>VOO TTM</span>
+        <span><i class="legend-dot" style="background:#7c3aed"></i>QQQ TTM</span>
+      </div>
+      <canvas id="peTtmChart" style="height:130px"></canvas>
+      <h4>10年远期 PE 历史（含最高/中位/最低参考）</h4>
+      <div class="chart-legend">
+        <span><i class="legend-dot" style="background:#7c3aed"></i>PE 历史</span>
+        <span><i class="legend-dot" style="background:#6b7280"></i>10年中位</span>
+        <span><i class="legend-dot" style="background:#dc2626"></i>10年最高</span>
+        <span><i class="legend-dot" style="background:#16a34a"></i>10年最低</span>
+      </div>
+      <canvas id="peChart" style="height:140px"></canvas>
+      <div class="tag" id="peNote">优先 History of Market 指数远期 PE；失败时走兜底并标红。TTM PE 按交易日自动更新。</div>
     </div>
-    <canvas id="peChart" style="height:140px"></canvas>
-    <div class="tag" id="peNote">优先 History of Market 指数远期 PE；失败时走兜底并标红。TTM PE 按交易日自动更新。</div>
-  </div>
+  </details>
 
   <div class="footer">公开数据仅供参考，不构成投资建议</div>
 </div>
-<script src="./app.js"></script>
+<script src="./app.js?v=17"></script>
 </body>
 </html>
