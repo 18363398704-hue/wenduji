@@ -130,6 +130,15 @@ def build_macro_history():
         print("[WARN] macro_history failed:", e)
 
 if __name__ == "__main__":
-    build_pe_ttm_history()
-    build_vix_history()
-    build_macro_history()
+    try:
+        build_pe_ttm_history()
+    except Exception as e:
+        print("pe_ttm_history 失败，已跳过:", e)
+    try:
+        build_vix_history()
+    except Exception as e:
+        print("vix_history 失败，已跳过:", e)
+    try:
+        build_macro_history()
+    except Exception as e:
+        print("macro_history 失败，已跳过:", e)
