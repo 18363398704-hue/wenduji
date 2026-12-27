@@ -1,8 +1,8 @@
 {
-  "updated_at": "2026-12-27 15:15 UTC",
+  "updated_at": "2026-12-27 15:28 UTC",
   "trade_date": "2026-12-24",
-  "cnn": 54,
-  "cnn_status": "fallback",
+  "cnn": 54.3,
+  "cnn_status": "live",
   "vix": 14.8,
   "vix_status": "live",
   "vxn": 20.1,
@@ -57,10 +57,8 @@
   "ttm_basis": "VOO TTM：近10年月度回填 + 每日更新；QQQ TTM：每日积累",
   "price_history_note": "1999至今；VOO 2010上市前用SPY按衔接比例换算拼接",
   "data_quality": {
-    "ok": false,
-    "issues": [
-      "CNN为兜底值"
-    ]
+    "ok": true,
+    "issues": []
   },
   "qqq_swing": {
     "state": "等待重新入场",
