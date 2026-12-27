@@ -3,16 +3,21 @@ const STATE=["极度贪婪","正常市场","轻度恐慌","明显恐慌","高度
 const PE_SRC={history_of_market:"History of Market",config_fallback:"配置兜底"};
 const PCT_SRC={history_of_market:"10年历史库",config_fallback:"配置兜底"};
 const TTM_SRC={live:"实时",cache:"缓存",unavailable:"暂不可用"};
-let sym="qqq",pStart=0,pEnd=0,vStart=0,vEnd=0;
-let cPrice,cDD,cPe,cWeekly,cVix,cMacro,cTtm;
-let rowsPrice=[],rowsVix=[],rowsMacro=[],rowsTtm=[],rowsWeekly=[],rowsHist=[],peHist={},appData={};
+let sym="qqq",pS=0,pE=0,vS=0,vE=0;
+let cPrice,cDD,cPe,cWk,cVix,cMac,cTtm;
+let rPrice=[],rVix=[],rMac=[],rTtm=[],rWk=[],rHist=[],peHist={},app={};
 
-function csv(t){
-  if(!t||!t.trim()) return [];
-  const l=t.trim().split(/\r?\n/),h=l[0].split(",");
-  return l.slice(1).filter(x=>x.trim()).map(x=>{
+const getText=u=>fetch(u).then(r=>r.ok?r.text():"").catch(()=>"");
+const getJson=u=>fetch(u).then(r=>r.ok?r.json():{}).catch(()=>({}));
+
+function csv(t,must){
+  if(!t||!t.trim())return[];
+  const ls=t.trim().split(/\r?\n/);
+  const h=ls[0].split(",").map(x=>x.trim());
+  if(must&&!must.every(c=>h.includes(c)))return[];
+  return ls.slice(1).filter(x=>x.trim()).map(x=>{
     const v=x.split(","),o={};
-    h.forEach((k,i)=>o[k.trim()]=(v[i]||"").trim());
+    h.forEach((k,i)=>o[k]=(v[i]||"").trim());
     return o;
   });
 }
@@ -22,15 +27,15 @@ function setup(c){
   const ctx=c.getContext("2d");ctx.setTransform(d,0,0,d,0,0);
   return{ctx,w,h};
 }
-function empty(c,txt){
+function empty(c,t){
   const{ctx,w,h}=setup(c);ctx.clearRect(0,0,w,h);
   ctx.fillStyle="#9ca3af";ctx.font="12px sans-serif";ctx.textAlign="center";
-  ctx.fillText(txt||"暂无数据",w/2,h/2);ctx.textAlign="left";
+  ctx.fillText(t||"暂无数据",w/2,h/2);ctx.textAlign="left";
 }
-function draw(c,series,opt={}){
+function draw(c,sr,opt={}){
   const{ctx,w,h}=setup(c);ctx.clearRect(0,0,w,h);
   let ys=[];
-  series.forEach(s=>s.data.forEach(p=>{if(p.y!=null&&!isNaN(p.y))ys.push(p.y)}));
+  sr.forEach(s=>s.data.forEach(p=>{if(p.y!=null&&!isNaN(p.y))ys.push(p.y)}));
   if(opt.hLines)opt.hLines.forEach(l=>{if(l.y!=null&&!isNaN(l.y))ys.push(l.y)});
   if(!ys.length&&!opt.yRange){empty(c,"暂无历史数据");return;}
   const pad={l:42,r:12,t:10,b:24},pw=w-pad.l-pad.r,ph=h-pad.t-pad.b;
@@ -42,7 +47,7 @@ function draw(c,series,opt={}){
     if(mn===mx){mn--;mx++;}
     const py=(mx-mn)*.08;mn-=py;mx+=py;
   }
-  const n=Math.max(...series.map(s=>s.data.length));
+  const n=Math.max(...sr.map(s=>s.data.length));
   const xf=i=>pad.l+(n<=1?0:i/(n-1))*pw;
   const yf=v=>pad.t+(1-(v-mn)/(mx-mn))*ph;
   if(opt.bands)opt.bands.forEach(b=>{
@@ -62,8 +67,8 @@ function draw(c,series,opt={}){
     ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(w-pad.r,y);ctx.stroke();
     ctx.setLineDash([]);ctx.fillStyle=l.color||"#dc2626";ctx.fillText(l.label,pad.l+4,y-4);
   });
-  series.forEach(s=>{
-    ctx.strokeStyle=s.color;ctx.lineWidth=s.width||1.8;ctx.beginPath();
+  sr.forEach(s=>{
+    ctx.strokeStyle=s.color;ctx.lineWidth=1.8;ctx.beginPath();
     let st=false;
     s.data.forEach((p,i)=>{
       if(p.y==null||isNaN(p.y))return;
@@ -78,7 +83,7 @@ function draw(c,series,opt={}){
     ctx.fillStyle=m.color;ctx.beginPath();ctx.arc(x,y,4,0,7);ctx.fill();
     ctx.strokeStyle="#fff";ctx.stroke();
   });
-  const ds=series[0]?.data.map(p=>p.x)||[];
+  const ds=sr[0]?.data.map(p=>p.x)||[];
   if(ds.length){
     ctx.fillStyle="#9ca3af";
     const my=ds[0].slice(0,4)!==ds[ds.length-1].slice(0,4);
@@ -105,14 +110,14 @@ function nearest(rows,d){
   const t=new Date(d+"T00:00:00Z").getTime();
   return Math.abs(new Date(rows[i1].date+"T00:00:00Z")-t)<Math.abs(new Date(rows[i0].date+"T00:00:00Z")-t)?i1:i0;
 }
-function bindPanZoom(cv,getRows,getRange,setRange,redraw,updateUI){
+function bind(cv,getR,getG,setG,rdraw,upd){
   if(!cv)return;
   cv.style.touchAction="none";
   let mode=null,x0=0,s0=0,e0=0,pd0=0,pl0=0,pc0=0,raf=null;
-  const req=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=null;updateUI();redraw();});};
+  const req=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=null;upd();rdraw();});};
   cv.addEventListener("touchstart",e=>{
-    const R=getRows();if(!R.length)return;
-    const[a,b]=getRange();
+    const R=getR();if(!R.length)return;
+    const[a,b]=getG();
     if(e.touches.length===1){mode="pan";x0=e.touches[0].clientX;s0=a;e0=b;}
     else if(e.touches.length>=2){
       mode="pinch";
@@ -123,123 +128,123 @@ function bindPanZoom(cv,getRows,getRange,setRange,redraw,updateUI){
     e.preventDefault();
   },{passive:false});
   cv.addEventListener("touchmove",e=>{
-    const R=getRows(),T=R.length;if(!T)return;
+    const R=getR(),T=R.length;if(!T)return;
     const w=cv.clientWidth||320;
     if(mode==="pan"&&e.touches.length===1){
       const dx=e.touches[0].clientX-x0,len=e0-s0+1;
       let ns=s0+Math.round(-dx/w*len),ne=ns+len-1;
       if(ns<0){ns=0;ne=len-1;}if(ne>=T){ne=T-1;ns=ne-len+1;}
-      setRange(Math.max(0,ns),Math.min(T-1,ne));req();
+      setG(Math.max(0,ns),Math.min(T-1,ne));req();
     }else if(mode==="pinch"&&e.touches.length>=2){
       const t1=e.touches[0],t2=e.touches[1];
       const sc=(Math.hypot(t1.clientX-t2.clientX,t1.clientY-t2.clientY)||1)/pd0;
       let nl=Math.max(20,Math.min(T,Math.round(pl0/sc)));
       let ns=Math.round(pc0-nl/2),ne=ns+nl-1;
       if(ns<0){ns=0;ne=nl-1;}if(ne>=T){ne=T-1;ns=ne-nl+1;}
-      setRange(Math.max(0,ns),Math.min(T-1,ne));req();
+      setG(Math.max(0,ns),Math.min(T-1,ne));req();
     }
     e.preventDefault();
   },{passive:false});
   cv.addEventListener("touchend",e=>{
     if(e.touches&&e.touches.length===1){
-      const[a,b]=getRange();mode="pan";x0=e.touches[0].clientX;s0=a;e0=b;
+      const[a,b]=getG();mode="pan";x0=e.touches[0].clientX;s0=a;e0=b;
     }else mode=null;
   });
   cv.addEventListener("mousedown",e=>{
-    const[a,b]=getRange();mode="pan";x0=e.clientX;s0=a;e0=b;e.preventDefault();
+    const[a,b]=getG();mode="pan";x0=e.clientX;s0=a;e0=b;e.preventDefault();
   });
   window.addEventListener("mousemove",e=>{
     if(mode!=="pan")return;
-    const T=getRows().length;if(!T)return;
+    const T=getR().length;if(!T)return;
     const len=e0-s0+1,w=cv.clientWidth||320;
     let ns=s0+Math.round(-(e.clientX-x0)/w*len),ne=ns+len-1;
     if(ns<0){ns=0;ne=len-1;}if(ne>=T){ne=T-1;ns=ne-len+1;}
-    setRange(Math.max(0,ns),Math.min(T-1,ne));req();
+    setG(Math.max(0,ns),Math.min(T-1,ne));req();
   });
   window.addEventListener("mouseup",()=>{if(mode==="pan")mode=null;});
   cv.addEventListener("wheel",e=>{
-    const T=getRows().length;if(!T)return;e.preventDefault();
-    const[a,b]=getRange(),cl=b-a+1,rect=cv.getBoundingClientRect();
+    const T=getR().length;if(!T)return;e.preventDefault();
+    const[a,b]=getG(),cl=b-a+1,rect=cv.getBoundingClientRect();
     const ratio=Math.min(1,Math.max(0,(e.clientX-rect.left)/(rect.width||1)));
     let nl=Math.max(20,Math.min(T,Math.round(cl*(e.deltaY>0?1.2:0.83))));
     const anc=a+ratio*cl;let ns=Math.round(anc-ratio*nl),ne=ns+nl-1;
     if(ns<0){ns=0;ne=nl-1;}if(ne>=T){ne=T-1;ns=ne-nl+1;}
-    setRange(Math.max(0,ns),Math.min(T-1,ne));updateUI();redraw();
+    setG(Math.max(0,ns),Math.min(T-1,ne));upd();rdraw();
   },{passive:false});
 }
-function updPriceUI(){
-  if(!rowsPrice.length)return;
-  const s=rowsPrice[pStart],e=rowsPrice[pEnd];
+function pUI(){
+  if(!rPrice.length)return;
+  const s=rPrice[pS],e=rPrice[pE];
   if($("chartStart"))$("chartStart").value=s.date;
   if($("chartEnd"))$("chartEnd").value=e.date;
-  if($("rangeInfo"))$("rangeInfo").textContent=`当前区间：${s.date} ~ ${e.date}（${pEnd-pStart+1} 个交易日）`;
+  if($("rangeInfo"))$("rangeInfo").textContent=`当前区间：${s.date} ~ ${e.date}（${pE-pS+1}个交易日）`;
 }
-function updVixUI(){
-  if(!rowsVix.length)return;
-  const s=rowsVix[vStart],e=rowsVix[vEnd];
+function vUI(){
+  if(!rVix.length)return;
+  const s=rVix[vS],e=rVix[vE];
   if($("vixStart"))$("vixStart").value=s.date;
   if($("vixEnd"))$("vixEnd").value=e.date;
-  if($("vixRangeInfo"))$("vixRangeInfo").textContent=`当前区间：${s.date} ~ ${e.date}（${vEnd-vStart+1} 个交易日）`;
+  if($("vixRangeInfo"))$("vixRangeInfo").textContent=`当前区间：${s.date} ~ ${e.date}（${vE-vS+1}个交易日）`;
 }
-function applyPreset(r){
-  if(!rowsPrice.length)return;
-  if(r==="all"){pStart=0;pEnd=rowsPrice.length-1;}
+function pricePreset(r){
+  if(!rPrice.length)return;
+  if(r==="all"){pS=0;pE=rPrice.length-1;}
   else{
     const y=r==="10y"?10:r==="5y"?5:1;
-    const cut=new Date(new Date(rowsPrice[rowsPrice.length-1].date+"T00:00:00Z").getTime()-y*365*86400000).toISOString().slice(0,10);
-    pStart=nearest(rowsPrice,cut);pEnd=rowsPrice.length-1;
+    const cut=new Date(new Date(rPrice[rPrice.length-1].date+"T00:00:00Z").getTime()-y*365*86400000).toISOString().slice(0,10);
+    pS=nearest(rPrice,cut);pE=rPrice.length-1;
   }
-  updPriceUI();renderCharts();
+  pUI();rCharts();
 }
-function zoomChart(f){
-  const T=rowsPrice.length;if(!T)return;
-  const cl=pEnd-pStart+1,nl=Math.max(20,Math.min(T,Math.round(cl*f)));
-  const c=(pStart+pEnd)/2;let ns=Math.round(c-nl/2),ne=ns+nl-1;
+function priceZoom(f){
+  const T=rPrice.length;if(!T)return;
+  const cl=pE-pS+1,nl=Math.max(20,Math.min(T,Math.round(cl*f)));
+  const c=(pS+pE)/2;let ns=Math.round(c-nl/2),ne=ns+nl-1;
   if(ns<0){ns=0;ne=nl-1;}if(ne>=T){ne=T-1;ns=ne-nl+1;}
-  pStart=ns;pEnd=ne;updPriceUI();renderCharts();
+  pS=ns;pE=ne;pUI();rCharts();
 }
-function onDateInputChange(w){
-  if(!rowsPrice.length)return;
-  let si=$("chartStart").value?nearest(rowsPrice,$("chartStart").value):pStart;
-  let ei=$("chartEnd").value?nearest(rowsPrice,$("chartEnd").value):pEnd;
+function priceDate(w){
+  if(!rPrice.length)return;
+  let si=$("chartStart").value?nearest(rPrice,$("chartStart").value):pS;
+  let ei=$("chartEnd").value?nearest(rPrice,$("chartEnd").value):pE;
   if(si>ei){if(w==="start")ei=si;else si=ei;}
-  pStart=Math.max(0,Math.min(si,rowsPrice.length-1));
-  pEnd=Math.max(pStart,Math.min(ei,rowsPrice.length-1));
-  updPriceUI();renderCharts();
+  pS=Math.max(0,Math.min(si,rPrice.length-1));
+  pE=Math.max(pS,Math.min(ei,rPrice.length-1));
+  pUI();rCharts();
 }
-function applyVixPreset(r){
-  if(!rowsVix.length)return;
-  if(r==="all"){vStart=0;vEnd=rowsVix.length-1;}
+function vixPreset(r){
+  if(!rVix.length)return;
+  if(r==="all"){vS=0;vE=rVix.length-1;}
   else{
     const y=r==="10y"?10:r==="5y"?5:1;
-    const cut=new Date(new Date(rowsVix[rowsVix.length-1].date+"T00:00:00Z").getTime()-y*365*86400000).toISOString().slice(0,10);
-    vStart=nearest(rowsVix,cut);vEnd=rowsVix.length-1;
+    const cut=new Date(new Date(rVix[rVix.length-1].date+"T00:00:00Z").getTime()-y*365*86400000).toISOString().slice(0,10);
+    vS=nearest(rVix,cut);vE=rVix.length-1;
   }
-  updVixUI();renderVixChart();
+  vUI();rVixChart();
 }
-function zoomVix(f){
-  const T=rowsVix.length;if(!T)return;
-  const cl=vEnd-vStart+1,nl=Math.max(20,Math.min(T,Math.round(cl*f)));
-  const c=(vStart+vEnd)/2;let ns=Math.round(c-nl/2),ne=ns+nl-1;
+function vixZoom(f){
+  const T=rVix.length;if(!T)return;
+  const cl=vE-vS+1,nl=Math.max(20,Math.min(T,Math.round(cl*f)));
+  const c=(vS+vE)/2;let ns=Math.round(c-nl/2),ne=ns+nl-1;
   if(ns<0){ns=0;ne=nl-1;}if(ne>=T){ne=T-1;ns=ne-nl+1;}
-  vStart=ns;vEnd=ne;updVixUI();renderVixChart();
+  vS=ns;vE=ne;vUI();rVixChart();
 }
-function onVixDateChange(w){
-  if(!rowsVix.length)return;
-  let si=$("vixStart").value?nearest(rowsVix,$("vixStart").value):vStart;
-  let ei=$("vixEnd").value?nearest(rowsVix,$("vixEnd").value):vEnd;
+function vixDate(w){
+  if(!rVix.length)return;
+  let si=$("vixStart").value?nearest(rVix,$("vixStart").value):vS;
+  let ei=$("vixEnd").value?nearest(rVix,$("vixEnd").value):vE;
   if(si>ei){if(w==="start")ei=si;else si=ei;}
-  vStart=Math.max(0,Math.min(si,rowsVix.length-1));
-  vEnd=Math.max(vStart,Math.min(ei,rowsVix.length-1));
-  updVixUI();renderVixChart();
+  vS=Math.max(0,Math.min(si,rVix.length-1));
+  vE=Math.max(vS,Math.min(ei,rVix.length-1));
+  vUI();rVixChart();
 }
-function color(el,v){el.className="metric-val "+(v>=0?"red":"green");}
-function renderQuality(d){
+function mc(el,v){el.className="metric-val "+(v>=0?"red":"green");}
+function rQuality(d){
   const q=d.data_quality||{ok:true,issues:[]};
   if(q.ok)$("warnBanner").style.display="none";
   else{$("warnBanner").style.display="block";$("warnBanner").innerHTML=`<b>⚠️ 数据质量警示</b><br>`+q.issues.map(x=>`• ${x}`).join("<br>");}
 }
-function renderVixTerm(d){
+function rTerm(d){
   const t=d.vix_term||{};
   $("termVix").textContent=t.vix!=null?t.vix.toFixed(1):"--";
   $("termVix3m").textContent=t.vix3m!=null?t.vix3m.toFixed(1):"--";
@@ -249,14 +254,14 @@ function renderVixTerm(d){
   b.className="badge "+(t.code==="contango"?"badge-normal":t.code==="backwardation"?"badge-trigger":"badge-wait");
   $("termNote").textContent=t.interpretation||"";
 }
-function renderMacro(d){
-  const m=d.macro||{},tnx=m.tnx||{};
-  if(tnx.current!=null){
-    $("macroTnx").textContent=`${tnx.current}%`;
-    if(tnx.change_30d_bp!=null){
-      const sg=tnx.change_30d_bp>0?"+":"";
-      $("macroTnxChg").textContent=`30日变化 ${sg}${tnx.change_30d_bp} bp`;
-      $("macroTnxChg").className="tag "+(tnx.change_30d_bp>0?"red":"green");
+function rMacro(d){
+  const m=d.macro||{},tn=m.tnx||{};
+  if(tn.current!=null){
+    $("macroTnx").textContent=`${tn.current}%`;
+    if(tn.change_30d_bp!=null){
+      const sg=tn.change_30d_bp>0?"+":"";
+      $("macroTnxChg").textContent=`30日变化 ${sg}${tn.change_30d_bp} bp`;
+      $("macroTnxChg").className="tag "+(tn.change_30d_bp>0?"red":"green");
     }
   }
   const f=m.fomc||{};
@@ -265,7 +270,7 @@ function renderMacro(d){
     $("macroFomcDays").textContent=f.days_until!=null?`还有 ${f.days_until} 天`:"";
   }else $("macroFomc").textContent="日历待更新";
 }
-function renderSwing(d){
+function rSwing(d){
   const sw=d.qqq_swing;
   if(!sw){$("swingStateBadge").textContent="暂无波段数据";return;}
   const b=$("swingStateBadge");b.textContent="当前状态："+sw.state;
@@ -273,92 +278,91 @@ function renderSwing(d){
   $("swingWeekInfo").textContent=`最近完成周：${sw.current_week_date} | 周收盘 $${sw.current_close} | 20周线 $${sw.ma20} | 30周线 $${sw.ma30}`;
   const ck=sw.checklist||{};
   const it=(lb,ok,ex="")=>`<li><span>${lb}${ex?`（${ex}）`:""}</span><span class="${ok?'ok':'no'}">${ok?"满足":"未满足"}</span></li>`;
-  const chg=ck.chg_3w_pct;
+  const cg=ck.chg_3w_pct;
   $("callbackChecklist").innerHTML=
     it("第一周收盘低于20周线",ck.week1_below_ma20)+
     it("第二周收盘低于20周线",ck.week2_below_ma20)+
     it("第三周收盘低于20周线",ck.week3_below_ma20)+
-    it("三周累计下跌超过5%",chg!=null&&chg<=-5,chg!=null?`${chg}%`:"--")+
+    it("三周累计下跌超过5%",cg!=null&&cg<=-5,cg!=null?`${cg}%`:"--")+
     it("回调条件同时成立",ck.trigger_condition_met);
   $("reentryChecklist").innerHTML=
     it("周收盘站上20/30周线",ck.close_above_ma20_ma30)+
     it("重新入场条件满足",ck.reentry_condition_met);
-  const dm=sw.drawdown_monitor;
+  const dm=sw.drawdown_monitor||{};
   if(dm.reached_target){
     $("ddMonitorText").innerHTML=`当前回撤 <b class="red">${dm.current_drawdown_pct}%</b>，已触及/超过 25% 最大回撤目标。`;
     $("ddProgress").style.width="100%";
   }else{
-    $("ddMonitorText").innerHTML=`当前回撤 <b>${dm.current_drawdown_pct}%</b>；距 -25% 目标还差 <b>${dm.gap_to_target_pct_points} 个百分点</b>；目标价 $${dm.target_price}，还需再跌 <b>${Math.abs(dm.further_drop_needed_pct).toFixed(2)}%</b>。`;
-    $("ddProgress").style.width=Math.min(100,Math.max(0,Math.abs(dm.current_drawdown_pct)/25*100)).toFixed(1)+"%";
+    $("ddMonitorText").innerHTML=`当前回撤 <b>${dm.current_drawdown_pct}%</b>；距 -25% 目标还差 <b>${dm.gap_to_target_pct_points} 个百分点</b>；目标价 $${dm.target_price}，还需再跌 <b>${Math.abs(dm.further_drop_needed_pct||0).toFixed(2)}%</b>。`;
+    $("ddProgress").style.width=Math.min(100,Math.max(0,Math.abs(dm.current_drawdown_pct||0)/25*100)).toFixed(1)+"%";
   }
-  const list=sw.signals||[];
-  $("signalList").innerHTML=list.length?list.slice().reverse().map(s=>{
+  const ls=sw.signals||[];
+  $("signalList").innerHTML=ls.length?ls.slice().reverse().map(s=>{
     const cl=s.type==="回调触发"?"signal-type-trigger":"signal-type-reentry";
     return `<div class="signal-item"><span class="${cl}">${s.type}</span> · ${s.date} · $${s.price}<div class="tag">${s.detail||""}</div></div>`;
   }).join(""):"暂无触发记录";
 }
-function render(d){
-  appData=d;
-  renderQuality(d);renderVixTerm(d);renderMacro(d);
-  $("updated").textContent="更新："+d.updated_at;
-  $("cnnVal").textContent=d.cnn;
-  $("cnnState").innerHTML=STATE[d.level]+"（综合档位）"+(d.cnn_status==="fallback"?" <span class='fallback-text'>（兜底值）</span>":"");
-  const vw=d.vix_status==="fallback",xw=d.vxn_status==="fallback";
-  $("vixVxn").innerHTML=`<span class="${vw?'fallback-text':''}">${d.vix}</span> / <span class="${xw?'fallback-text':'orange'}">${d.vxn}</span>`+(vw||xw?` <span class="fallback-text" style="font-size:12px">（含兜底）</span>`:"");
-  $("coeff").textContent=`当前档位：${d.state} · 观察系数：${d.coefficient}倍`;
-  $("qqqBrief").textContent=`QQQ 年线 ${d.qqq.ma_dev_pct}% | 回撤 ${d.qqq.drawdown_pct}%`;
-  document.querySelectorAll("#gradeBody tr").forEach(tr=>tr.classList.toggle("active",Number(tr.dataset.lv)===d.level));
-  const q=d.qqq,v=d.voo;
-  $("qqqPrice").innerHTML=`$${q.price} <small class="${q.change_pct>=0?'red':'green'}">${q.change_pct>=0?'+':''}${q.change_pct}%</small>`;
-  $("qqqMa").textContent=q.ma_dev_pct+"%";color($("qqqMa"),q.ma_dev_pct);
-  $("qqqMaTag").textContent=Math.abs(q.ma_dev_pct)<3?"贴近200日均线震荡":"偏离200日均线";
-  $("qqqDd").textContent=q.drawdown_pct+"%";$("qqqDd").className="metric-val green";
-  const qa=Math.abs(q.drawdown_pct);$("qqqDdTag").textContent=qa<10?"常规回调区 (0~10%)":qa<20?"中度回撤区 (10%~20%)":"深度回撤区";
-  $("qqqPe").textContent=`${q.pe}x · ${q.percentile}%`;
+function rMain(d){
+  app=d||{};
+  rQuality(app);rTerm(app);rMacro(app);
+  $("updated").textContent="更新："+(app.updated_at||"--");
+  $("cnnVal").textContent=app.cnn!=null?app.cnn:"--";
+  $("cnnState").innerHTML=STATE[app.level||1]+"（综合档位）"+(app.cnn_status==="fallback"?" <span class='fallback-text'>（兜底）</span>":"");
+  const vw=app.vix_status==="fallback",xw=app.vxn_status==="fallback";
+  $("vixVxn").innerHTML=`<span class="${vw?'fallback-text':''}">${app.vix}</span> / <span class="${xw?'fallback-text':'orange'}">${app.vxn}</span>`+(vw||xw?` <span class="fallback-text" style="font-size:12px">（含兜底）</span>`:"");
+  $("coeff").textContent=`当前档位：${app.state||"--"} · 观察系数：${app.coefficient||"--"}倍`;
+  const q=app.qqq||{},v=app.voo||{};
+  $("qqqBrief").textContent=`QQQ 年线 ${q.ma_dev_pct||"--"}% | 回撤 ${q.drawdown_pct||"--"}%`;
+  document.querySelectorAll("#gradeBody tr").forEach(tr=>tr.classList.toggle("active",Number(tr.dataset.lv)===(app.level||1)));
+  $("qqqPrice").innerHTML=`$${q.price||"--"} <small class="${q.change_pct>=0?'red':'green'}">${q.change_pct>=0?'+':''}${q.change_pct||0}%</small>`;
+  $("qqqMa").textContent=(q.ma_dev_pct||"--")+"%";mc($("qqqMa"),q.ma_dev_pct||0);
+  $("qqqMaTag").textContent=Math.abs(q.ma_dev_pct||0)<3?"贴近200日均线震荡":"偏离200日均线";
+  $("qqqDd").textContent=(q.drawdown_pct||"--")+"%";$("qqqDd").className="metric-val green";
+  const qa=Math.abs(q.drawdown_pct||0);$("qqqDdTag").textContent=qa<10?"常规回调区 (0~10%)":qa<20?"中度回撤区 (10%~20%)":"深度回撤区";
+  $("qqqPe").textContent=`${q.pe||"--"}x · ${q.percentile||"--"}%`;
   const qf=q.pe_source==="config_fallback";
-  $("qqqPeTag").innerHTML=`<span class="${qf?'fallback-text':'blue'}">${q.label} · ${PE_SRC[q.pe_source]||""}${qf?"（兜底）":""}</span>`;
-  $("qqqBar").style.width=q.percentile+"%";
-  $("vooPrice").innerHTML=`$${v.price} <small class="${v.change_pct>=0?'red':'green'}">${v.change_pct>=0?'+':''}${v.change_pct}%</small>`;
-  $("vooMa").textContent=v.ma_dev_pct+"%";color($("vooMa"),v.ma_dev_pct);
-  $("vooMaTag").textContent=Math.abs(v.ma_dev_pct)<3?"贴近200日均线震荡":"偏离200日均线";
-  $("vooDd").textContent=v.drawdown_pct+"%";$("vooDd").className="metric-val green";
-  const va=Math.abs(v.drawdown_pct);$("vooDdTag").textContent=va<10?"常规回调区 (0~10%)":va<20?"中度回撤区 (10%~20%)":"深度回撤区";
-  $("vooPe").textContent=`${v.pe}x · ${v.percentile}%`;
+  $("qqqPeTag").innerHTML=`<span class="${qf?'fallback-text':'blue'}">${q.label||"--"} · ${PE_SRC[q.pe_source]||""}${qf?"（兜底）":""}</span>`;
+  $("qqqBar").style.width=(q.percentile||0)+"%";
+  $("vooPrice").innerHTML=`$${v.price||"--"} <small class="${v.change_pct>=0?'red':'green'}">${v.change_pct>=0?'+':''}${v.change_pct||0}%</small>`;
+  $("vooMa").textContent=(v.ma_dev_pct||"--")+"%";mc($("vooMa"),v.ma_dev_pct||0);
+  $("vooMaTag").textContent=Math.abs(v.ma_dev_pct||0)<3?"贴近200日均线震荡":"偏离200日均线";
+  $("vooDd").textContent=(v.drawdown_pct||"--")+"%";$("vooDd").className="metric-val green";
+  const va=Math.abs(v.drawdown_pct||0);$("vooDdTag").textContent=va<10?"常规回调区 (0~10%)":va<20?"中度回撤区 (10%~20%)":"深度回撤区";
+  $("vooPe").textContent=`${v.pe||"--"}x · ${v.percentile||"--"}%`;
   const vf=v.pe_source==="config_fallback";
-  $("vooPeTag").innerHTML=`<span class="${vf?'fallback-text':'blue'}">${v.label} · ${PE_SRC[v.pe_source]||""}${vf?"（兜底）":""}</span>`;
-  $("vooBar").style.width=v.percentile+"%";
-  renderSwing(d);
+  $("vooPeTag").innerHTML=`<span class="${vf?'fallback-text':'blue'}">${v.label||"--"} · ${PE_SRC[v.pe_source]||""}${vf?"（兜底）":""}</span>`;
+  $("vooBar").style.width=(v.percentile||0)+"%";
+  rSwing(app);
 }
-function ttmStat(key,cur){
+function ttmStat(k,cur){
   const cut=new Date(Date.now()-3650*86400000).toISOString().slice(0,10);
-  const vs=rowsTtm.filter(r=>r.date>=cut&&r[key]&&!isNaN(parseFloat(r[key]))).map(r=>parseFloat(r[key]));
+  const vs=rTtm.filter(r=>r.date&&r.date>=cut&&r[k]&&!isNaN(parseFloat(r[k]))).map(r=>parseFloat(r[k]));
   let c=cur;
   if(c==null&&vs.length)c=vs[vs.length-1];
   let pct=null;
   if(c!=null&&vs.length>=30)pct=Math.round(vs.filter(x=>x<=c).length/vs.length*1000)/10;
   return{cur:c,pct,count:vs.length};
 }
-function renderValuation(d){
+function rVal(d){
   $("peBasisNote").textContent=`口径：${d.pe_basis||"指数远期PE"}；分位：${d.percentile_basis||"同口径10年历史分位"}`;
-  const q=d.qqq,v=d.voo;
-  const ln=(n,x)=>`${n}：<b>${x.pe}x</b> · 10年分位 <b>${x.percentile}%</b> · ${x.label}<span class="tag">（PE：${PE_SRC[x.pe_source]||x.pe_source}；分位：${PCT_SRC[x.percentile_source]||x.percentile_source}，历史 ${x.history_count||0} 条）</span>`;
+  const q=d.qqq||{},v=d.voo||{};
+  const ln=(n,x)=>`${n}：<b>${x.pe||"--"}x</b> · 10年分位 <b>${x.percentile||"--"}%</b> · ${x.label||"--"}<span class="tag">（PE：${PE_SRC[x.pe_source]||x.pe_source||"--"}；分位：${PCT_SRC[x.percentile_source]||x.percentile_source||"--"}，历史 ${x.history_count||0} 条）</span>`;
   $("valuationBox").innerHTML=`<div class="valuation-line">${ln("QQQ",q)}</div><div class="valuation-line">${ln("VOO",v)}</div>`;
   const vst=ttmStat("voo_pe_ttm",v.pe_ttm),qst=ttmStat("qqq_pe_ttm",q.pe_ttm);
   const fmt=(s,src)=>`${s.cur!=null?`<b>${s.cur}x</b>`:"--"} <span class="tag">（${s.pct!=null?`10年分位 ${s.pct}%`:`样本不足 ${s.count} 条`}，${src}）</span>`;
   $("ttmBox").innerHTML=`<b>ETF PE TTM</b><br>VOO：${fmt(vst,TTM_SRC[v.pe_ttm_source]||"月度/每日")}　|　QQQ：${fmt(qst,TTM_SRC[q.pe_ttm_source]||"每日")}`;
-  $("peTtmNote").textContent=`VOO：近10年月度回填 + 每日更新；QQQ：每日积累。样本≥30条才计算10年分位。当前样本 VOO ${vst.count} / QQQ ${qst.count}。`;
+  $("peTtmNote").textContent=`VOO：近10年月度回填+每日更新；QQQ：每日积累。样本≥30条算10年分位。当前样本 VOO ${vst.count} / QQQ ${qst.count}。`;
 }
 function fp(v){return v==null||isNaN(v)?"--":Number(v).toFixed(2)+"%";}
-function renderStats(s){
-  const st=(appData.stats||{})[s.toUpperCase()]||{};
+function rStats(s){
+  const st=(app.stats||{})[s.toUpperCase()]||{};
   const it=[["当前回撤",fp(st.current_drawdown)],["近1年最大回撤",fp(st.max_drawdown_1y)],["近10年最大回撤",fp(st.max_drawdown_10y)],["10年平均回撤",fp(st.avg_drawdown_10y)],["≤-10%天数占比",st.pct_days_below_10!=null?st.pct_days_below_10+"%":"--"]];
   $("ddStats").innerHTML=it.map(([k,v])=>`<div class="stat-item">${k}<b>${v}</b></div>`).join("");
 }
-function renderCharts(){
-  if(!rowsPrice.length){empty(cPrice,"历史走势数据生成中...");empty(cDD,"");return;}
-  pEnd=Math.min(pEnd,rowsPrice.length-1);
-  pStart=Math.max(0,Math.min(pStart,pEnd));
-  const sl=rowsPrice.slice(pStart,pEnd+1),k=sym;
+function rCharts(){
+  if(!rPrice.length){empty(cPrice,"历史走势数据生成中...");empty(cDD,"");return;}
+  pE=Math.min(pE,rPrice.length-1);pS=Math.max(0,Math.min(pS,pE));
+  const sl=rPrice.slice(pS,pE+1),k=sym;
   draw(cPrice,[
     {color:"#2563eb",data:sl.map(r=>({x:r.date,y:parseFloat(r[k+"_close"])}))},
     {color:"#f59e0b",data:sl.map(r=>({x:r.date,y:parseFloat(r[k+"_ma200"])}))}
@@ -367,11 +371,11 @@ function renderCharts(){
     {color:"#dc2626",data:sl.map(r=>({x:r.date,y:parseFloat(r[k+"_drawdown"])}))}
   ],{zero:true,hLines:[{y:-25,color:"#991b1b",label:"-25%目标"}]});
 }
-function renderWeeklyChart(){
-  if(!rowsWeekly.length){empty(cWeekly,"周线数据生成中...");return;}
-  const ur=rowsWeekly.length>300?rowsWeekly.filter((_,i)=>i%Math.ceil(rowsWeekly.length/300)===0||i===rowsWeekly.length-1):rowsWeekly;
+function rWeekly(){
+  if(!rWk.length){empty(cWk,"周线数据生成中...");return;}
+  const ur=rWk.length>300?rWk.filter((_,i)=>i%Math.ceil(rWk.length/300)===0||i===rWk.length-1):rWk;
   const mp={};ur.forEach((r,i)=>mp[r.date]=i);
-  const sig=(appData.qqq_swing?.signals||[]),mk=[];
+  const sig=(app.qqq_swing?.signals||[]),mk=[];
   sig.forEach(s=>{
     let ix=mp[s.date];
     if(ix==null){
@@ -382,17 +386,16 @@ function renderWeeklyChart(){
     }
     if(ix!=null)mk.push({index:ix,y:parseFloat(ur[ix].close),color:s.type==="回调触发"?"#dc2626":"#16a34a"});
   });
-  draw(cWeekly,[
+  draw(cWk,[
     {color:"#2563eb",data:ur.map(r=>({x:r.date,y:parseFloat(r.close)}))},
     {color:"#f59e0b",data:ur.map(r=>({x:r.date,y:parseFloat(r.ma20)}))},
     {color:"#7c3aed",data:ur.map(r=>({x:r.date,y:parseFloat(r.ma30)}))}
   ],{markers:mk});
 }
-function renderVixChart(){
-  if(!rowsVix.length){empty(cVix,"VIX历史数据生成中...");return;}
-  vEnd=Math.min(vEnd,rowsVix.length-1);
-  vStart=Math.max(0,Math.min(vStart,vEnd));
-  const sl=rowsVix.slice(vStart,vEnd+1);
+function rVixChart(){
+  if(!rVix.length){empty(cVix,"VIX历史数据生成中...");return;}
+  vE=Math.min(vE,rVix.length-1);vS=Math.max(0,Math.min(vS,vE));
+  const sl=rVix.slice(vS,vE+1);
   const vs=sl.map(r=>parseFloat(r.vix)).filter(x=>!isNaN(x));
   if(!vs.length){empty(cVix,"暂无VIX数据");return;}
   const ym=Math.max(60,Math.max(...vs)*1.05);
@@ -412,14 +415,14 @@ function renderVixChart(){
     ]
   });
 }
-function renderMacroChart(){
-  if(!rowsMacro.length){empty(cMacro,"10Y美债历史生成中...");return;}
-  draw(cMacro,[{color:"#2563eb",data:rowsMacro.map(r=>({x:r.date,y:parseFloat(r.tnx)}))}],{});
+function rMacChart(){
+  if(!rMac.length){empty(cMac,"10Y美债历史生成中...");return;}
+  draw(cMac,[{color:"#2563eb",data:rMac.map(r=>({x:r.date,y:parseFloat(r.tnx)}))}],{});
 }
-function renderPEChart(){
+function rPeChart(){
   const s=sym.toUpperCase(),h=peHist[s]||{};
   let sr=(h.series||[]).map(p=>({x:p.date,y:parseFloat(p.pe)}));
-  if(sr.length<2)sr=rowsHist.filter(r=>!isNaN(parseFloat(r[sym+"_pe"]))).map(r=>({x:r.date,y:parseFloat(r[sym+"_pe"])}));
+  if(sr.length<2)sr=rHist.filter(r=>r.date&&!isNaN(parseFloat(r[sym+"_pe"]))).map(r=>({x:r.date,y:parseFloat(r[sym+"_pe"])}));
   if(sr.length<2){empty(cPe,"估值历史积累中");return;}
   const hl=[];
   if(h.min!=null)hl.push({y:h.min,color:"#16a34a",label:"10年最低"});
@@ -430,9 +433,9 @@ function renderPEChart(){
   if(h.median!=null&&h.max!=null)bd.push({lo:h.median,hi:h.max,color:"rgba(220,38,38,.05)"});
   draw(cPe,[{color:"#7c3aed",data:sr}],{hLines:hl,bands:bd});
 }
-function renderPeTtmChart(){
+function rTtmChart(){
   const cut=new Date(Date.now()-3650*86400000).toISOString().slice(0,10);
-  const r=rowsTtm.filter(x=>x.date>=cut&&(x.qqq_pe_ttm||x.voo_pe_ttm));
+  const r=rTtm.filter(x=>x.date&&x.date>=cut&&(x.qqq_pe_ttm||x.voo_pe_ttm));
   if(r.length<2){empty(cTtm,"PE TTM 历史积累中");return;}
   draw(cTtm,[
     {color:"#2563eb",data:r.map(x=>({x:x.date,y:parseFloat(x.voo_pe_ttm)}))},
@@ -443,47 +446,52 @@ function switchSym(s){
   sym=s;
   $("btnQQQ").classList.toggle("active",s==="qqq");
   $("btnVOO").classList.toggle("active",s==="voo");
-  renderCharts();renderStats(s);renderPEChart();
+  rCharts();rStats(s);rPeChart();
 }
 function renderAll(d,h,p,w,pe,v,m,ttm){
-  appData=d;rowsHist=h;rowsPrice=p;rowsWeekly=w;peHist=pe||{};rowsVix=v;rowsMacro=m;rowsTtm=ttm;
-  if(p.length){
-    pStart=0;pEnd=p.length-1;
-    const mn=p[0].date,mx=p[p.length-1].date;
+  app=d||{};rHist=h||[];rPrice=p||[];rWk=w||[];peHist=pe||{};rVix=v||[];rMac=m||[];rTtm=ttm||[];
+  if(rPrice.length&&/^\d{4}-\d{2}-\d{2}$/.test(rPrice[0].date||"")){
+    pS=0;pE=rPrice.length-1;
+    const mn=rPrice[0].date,mx=rPrice[rPrice.length-1].date;
     if($("chartStart")){$("chartStart").min=mn;$("chartStart").max=mx;}
     if($("chartEnd")){$("chartEnd").min=mn;$("chartEnd").max=mx;}
   }
-  if(v.length){
-    vStart=0;vEnd=v.length-1;
-    const mn=v[0].date,mx=v[v.length-1].date;
+  if(rVix.length&&/^\d{4}-\d{2}-\d{2}$/.test(rVix[rVix.length-1].date||"")){
+    vS=0;vE=rVix.length-1;
+    const mn=rVix[0].date,mx=rVix[rVix.length-1].date;
     if($("vixStart")){$("vixStart").min=mn;$("vixStart").max=mx;}
     if($("vixEnd")){$("vixEnd").min=mn;$("vixEnd").max=mx;}
     const cut=new Date(new Date(mx+"T00:00:00Z").getTime()-5*365*86400000).toISOString().slice(0,10);
-    vStart=nearest(v,cut);
+    vS=nearest(rVix,cut);
   }
-  render(d);renderValuation(d);updPriceUI();updVixUI();
-  renderCharts();renderStats(sym);renderWeeklyChart();renderPEChart();renderVixChart();renderMacroChart();renderPeTtmChart();
+  rMain(app);rVal(app);pUI();vUI();
+  [rCharts,rWeekly,rPeChart,rVixChart,rMacChart,rTtmChart].forEach((fn,i)=>{
+    try{fn();}catch(e){console.warn(i,e);}
+  });
+  try{rStats(sym);}catch(e){}
 }
 window.addEventListener("load",()=>{
-  cPrice=$("priceChart");cDD=$("ddChart");cPe=$("peChart");cWeekly=$("weeklyChart");
-  cVix=$("vixChart");cMacro=$("macroChart");cTtm=$("peTtmChart");
-  bindPanZoom(cPrice,()=>rowsPrice,()=>[pStart,pEnd],(a,b)=>{pStart=a;pEnd=b;},renderCharts,updPriceUI);
-  bindPanZoom(cDD,()=>rowsPrice,()=>[pStart,pEnd],(a,b)=>{pStart=a;pEnd=b;},renderCharts,updPriceUI);
-  bindPanZoom(cVix,()=>rowsVix,()=>[vStart,vEnd],(a,b)=>{vStart=a;vEnd=b;},renderVixChart,updVixUI);
+  cPrice=$("priceChart");cDD=$("ddChart");cPe=$("peChart");cWk=$("weeklyChart");
+  cVix=$("vixChart");cMac=$("macroChart");cTtm=$("peTtmChart");
+  bind(cPrice,()=>rPrice,()=>[pS,pE],(a,b)=>{pS=a;pE=b;},rCharts,pUI);
+  bind(cDD,()=>rPrice,()=>[pS,pE],(a,b)=>{pS=a;pE=b;},rCharts,pUI);
+  bind(cVix,()=>rVix,()=>[vS,vE],(a,b)=>{vS=a;vE=b;},rVixChart,vUI);
   Promise.all([
-    fetch("./data/data.json?t="+Date.now()).then(r=>r.json()),
-    fetch("./data/history.csv?t="+Date.now()).then(r=>r.text()).catch(()=>""),
-    fetch("./data/price_history.csv?t="+Date.now()).then(r=>r.text()).catch(()=>""),
-    fetch("./data/qqq_weekly.csv?t="+Date.now()).then(r=>r.text()).catch(()=>""),
-    fetch("./data/pe_history.json?t="+Date.now()).then(r=>r.json()).catch(()=>({})),
-    fetch("./data/vix_history.csv?t="+Date.now()).then(r=>r.text()).catch(()=>""),
-    fetch("./data/macro_history.csv?t="+Date.now()).then(r=>r.text()).catch(()=>""),
-    fetch("./data/pe_ttm_history.csv?t="+Date.now()).then(r=>r.text()).catch(()=>"")
+    getJson("./data/data.json?t="+Date.now()),
+    getText("./data/history.csv?t="+Date.now()),
+    getText("./data/price_history.csv?t="+Date.now()),
+    getText("./data/qqq_weekly.csv?t="+Date.now()),
+    getJson("./data/pe_history.json?t="+Date.now()),
+    getText("./data/vix_history.csv?t="+Date.now()),
+    getText("./data/macro_history.csv?t="+Date.now()),
+    getText("./data/pe_ttm_history.csv?t="+Date.now())
   ]).then(([d,h,p,w,pe,v,m,ttm])=>{
-    renderAll(d,csv(h),csv(p),csv(w),pe,csv(v),csv(m),csv(ttm));
+    renderAll(d,csv(h,["date"]),csv(p,["date","qqq_close","voo_close"]),csv(w,["date","close"]),pe,csv(v,["date","vix"]),csv(m,["date","tnx"]),csv(ttm,["date"]));
   }).catch(e=>{$("updated").textContent="数据加载失败";console.error(e);});
   window.addEventListener("resize",()=>{
     clearTimeout(window._rt);
-    window._rt=setTimeout(()=>{renderCharts();renderWeeklyChart();renderPEChart();renderVixChart();renderMacroChart();renderPeTtmChart();},200);
+    window._rt=setTimeout(()=>{
+      [rCharts,rWeekly,rPeChart,rVixChart,rMacChart,rTtmChart].forEach(fn=>{try{fn();}catch(e){}});
+    },200);
   });
 });
