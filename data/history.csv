@@ -1,2 +1,2 @@
-date,qqq_price,qqq_ma200,qqq_ma_dev,qqq_drawdown,qqq_pe,voo_price,voo_ma200,voo_ma_dev,voo_drawdown,voo_pe,vix,vxn,cnn,level,state,coefficient
-2026-12-24,680.84,686.63,-0.84,-10.6,22.37,680.68,673.69,1.04,-4.97,20.12,14.8,20.1,54.3,1,正常市场,1.0
+date,qqq_price,qqq_ma200,qqq_ma_dev,qqq_drawdown,qqq_pe,qqq_pe_ttm,voo_price,voo_ma200,voo_ma_dev,voo_drawdown,voo_pe,voo_pe_ttm,vix,vxn,cnn,level,state,coefficient
+2026-12-24,680.84,686.63,-0.84,-10.6,22.37,25.57,680.68,673.69,1.04,-4.97,20.12,22.46,14.8,20.1,54.3,1,正常市场,1.0
