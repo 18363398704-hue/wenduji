@@ -1,93 +1,81 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" translate="no">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
+<meta name="google" content="notranslate">
 <title>美东温度计 · 增强版</title>
 <style>
-  body { background:#f4f6f9; font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif; margin:0; padding:16px; color:#1f2937; }
-  .container { max-width:440px; margin:0 auto; }
-  .header { font-size:12px; color:#6b7280; display:flex; justify-content:space-between; margin-bottom:12px; gap:8px; }
-  .card { background:#fff; border-radius:14px; padding:16px; margin-bottom:14px; box-shadow:0 2px 8px rgba(0,0,0,.04); }
-  .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px; }
-  .grid-2 .card { margin-bottom:0; }
-  h3 { font-size:14px; margin:0 0 10px; font-weight:600; }
-  h4 { font-size:12px; color:#6b7280; margin:12px 0 4px; font-weight:500; }
-  .big-num { font-size:26px; font-weight:700; color:#f59e0b; text-align:center; margin-top:8px; }
-  .sub { font-size:12px; color:#6b7280; margin-top:5px; line-height:1.5; }
-  .blue { color:#2563eb; } .green { color:#16a34a; } .red { color:#dc2626; } .orange { color:#d97706; }
-  table { width:100%; border-collapse:collapse; font-size:12px; text-align:center; }
-  th { color:#6b7280; font-weight:500; padding:8px 3px; border-bottom:1px solid #e5e7eb; }
-  td { padding:8px 3px; border-bottom:1px solid #f3f4f6; }
-  tr.active { background:#eef2ff; font-weight:700; }
-  .price { font-size:24px; font-weight:700; color:#2563eb; margin:4px 0; }
-  .price small { font-size:13px; margin-left:4px; }
-  .metric-label { font-size:12px; color:#6b7280; margin-top:10px; }
-  .metric-val { font-size:18px; font-weight:700; margin:2px 0; }
-  .tag { font-size:11px; color:#6b7280; }
-  .bar { height:6px; background:#e5e7eb; border-radius:3px; margin-top:8px; overflow:hidden; }
-  .bar > div { height:100%; background:#2563eb; border-radius:3px; }
-  .footer { font-size:11px; color:#9ca3af; text-align:center; margin-top:8px; }
-  .btn-row { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
-  .btn-row button { background:#e5e7eb; color:#374151; border:0; border-radius:8px; padding:5px 9px; font-size:11px; }
-  .btn-row button.active { background:#2563eb; color:#fff; }
-  .date-row { display:flex; align-items:center; gap:6px; margin:6px 0; font-size:11px; color:#6b7280; }
-  .date-row input[type="date"] { border:1px solid #e5e7eb; border-radius:8px; padding:4px 6px; font-size:11px; color:#374151; background:#fff; flex:1; min-width:0; }
-  .chart-legend { font-size:11px; color:#6b7280; display:flex; gap:12px; flex-wrap:wrap; margin:4px 0 8px; }
-  .legend-dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:4px; }
-  canvas { width:100%; display:block; background:#fff; border-radius:8px; }
-  .stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px; }
-  .stat-item { background:#f9fafb; border-radius:8px; padding:6px 8px; font-size:11px; color:#6b7280; }
-  .stat-item b { display:block; font-size:13px; color:#1f2937; margin-top:2px; }
-  .valuation-line { font-size:12px; color:#374151; margin:6px 0; line-height:1.5; }
-  .ttm-box { background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:10px 12px; margin:10px 0; font-size:12px; line-height:1.6; color:#374151; }
-  .ttm-box b { font-size:13px; color:#111827; }
-  .badge { display:inline-block; padding:3px 8px; border-radius:999px; font-size:11px; font-weight:600; }
-  .badge-normal { background:#dcfce7; color:#166534; }
-  .badge-trigger { background:#fee2e2; color:#991b1b; }
-  .badge-wait { background:#fef3c7; color:#92400e; }
-  .checklist { list-style:none; padding:0; margin:8px 0 0; font-size:12px; }
-  .checklist li { display:flex; justify-content:space-between; padding:5px 0; border-bottom:1px dashed #e5e7eb; }
-  .ok { color:#16a34a; font-weight:600; }
-  .no { color:#9ca3af; }
-  .signal-list { max-height:180px; overflow-y:auto; margin-top:6px; }
-  .signal-item { font-size:11px; padding:6px 0; border-bottom:1px solid #f3f4f6; }
-  .signal-type-trigger { color:#dc2626; font-weight:700; }
-  .signal-type-reentry { color:#16a34a; font-weight:700; }
-  .warn-banner { background:#fef2f2; border:1px solid #fecaca; color:#991b1b; border-radius:12px; padding:10px 12px; font-size:12px; line-height:1.5; margin-bottom:14px; }
-  .fallback-text { color:#dc2626; font-weight:600; }
-  .chart-hint { font-size:10px; color:#9ca3af; text-align:center; margin-top:4px; }
-  /* 关键价位速查条 */
-  .key-levels { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:14px; }
-  .kl-item { background:#fff; border-radius:12px; padding:10px 8px; text-align:center; box-shadow:0 2px 8px rgba(0,0,0,.04); }
-  .kl-label { font-size:10px; color:#6b7280; }
-  .kl-val { font-size:14px; font-weight:700; color:#1f2937; margin-top:3px; }
-  .kl-sub { font-size:10px; color:#9ca3af; margin-top:2px; }
-  /* VIX期限 */
-  .term-row { display:flex; justify-content:space-between; align-items:center; gap:8px; }
-  .term-val { font-size:20px; font-weight:700; }
-  .term-note { font-size:11px; color:#4b5563; margin-top:8px; line-height:1.5; }
-  /* 情绪分位 */
-  .sent-row { margin-top:10px; }
-  .sent-head { display:flex; justify-content:space-between; font-size:12px; color:#374151; }
-  .sent-bar { height:8px; background:#e5e7eb; border-radius:4px; margin-top:4px; overflow:hidden; }
-  .sent-bar > div { height:100%; background:#f59e0b; border-radius:4px; }
-  /* 宏观锚折叠 */
-  details.macro { background:#fff; border-radius:14px; padding:12px 16px; margin-bottom:14px; box-shadow:0 2px 8px rgba(0,0,0,.04); }
-  details.macro summary { cursor:pointer; font-size:13px; font-weight:600; color:#1f2937; outline:none; }
-  .macro-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; }
-  .macro-item { background:#f9fafb; border-radius:10px; padding:8px 10px; font-size:12px; color:#6b7280; }
-  .macro-item b { display:block; font-size:15px; color:#111827; margin-top:3px; }
-  @media (min-width: 860px) {
-    body { padding: 24px; }
-    .container { max-width: 1080px; }
-    .desktop-grid { display:grid; grid-template-columns: 1fr 1fr; gap:14px; align-items:start; }
-    .desktop-grid .card { margin-bottom:0; }
-  }
-  @media (max-width: 380px) {
-    .key-levels { grid-template-columns: repeat(2,1fr); }
-  }
+body{background:#f4f6f9;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;margin:0;padding:16px;color:#1f2937}
+.container{max-width:440px;margin:0 auto}
+.header{font-size:12px;color:#6b7280;display:flex;justify-content:space-between;margin-bottom:12px;gap:8px}
+.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.grid-2 .card{margin-bottom:0}
+h3{font-size:14px;margin:0 0 10px;font-weight:600}
+h4{font-size:12px;color:#6b7280;margin:12px 0 4px;font-weight:500}
+.big-num{font-size:26px;font-weight:700;color:#f59e0b;text-align:center;margin-top:8px}
+.sub{font-size:12px;color:#6b7280;margin-top:5px;line-height:1.5}
+.blue{color:#2563eb}.green{color:#16a34a}.red{color:#dc2626}.orange{color:#d97706}
+table{width:100%;border-collapse:collapse;font-size:12px;text-align:center}
+th{color:#6b7280;font-weight:500;padding:8px 3px;border-bottom:1px solid #e5e7eb}
+td{padding:8px 3px;border-bottom:1px solid #f3f4f6}
+tr.active{background:#eef2ff;font-weight:700}
+.price{font-size:24px;font-weight:700;color:#2563eb;margin:4px 0}
+.price small{font-size:13px;margin-left:4px}
+.metric-label{font-size:12px;color:#6b7280;margin-top:10px}
+.metric-val{font-size:18px;font-weight:700;margin:2px 0}
+.tag{font-size:11px;color:#6b7280}
+.bar{height:6px;background:#e5e7eb;border-radius:3px;margin-top:8px;overflow:hidden}
+.bar>div{height:100%;background:#2563eb;border-radius:3px}
+.footer{font-size:11px;color:#9ca3af;text-align:center;margin-top:8px}
+.btn-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.btn-row button{background:#e5e7eb;color:#374151;border:0;border-radius:8px;padding:5px 9px;font-size:11px}
+.btn-row button.active{background:#2563eb;color:#fff}
+.date-row{display:flex;align-items:center;gap:6px;margin:6px 0;font-size:11px;color:#6b7280}
+.date-row input{border:1px solid #e5e7eb;border-radius:8px;padding:4px 6px;font-size:11px;flex:1;min-width:0}
+.chart-legend{font-size:11px;color:#6b7280;display:flex;gap:12px;flex-wrap:wrap;margin:4px 0 8px}
+.legend-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+canvas{width:100%;display:block;background:#fff;border-radius:8px}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.stat-item{background:#f9fafb;border-radius:8px;padding:6px 8px;font-size:11px;color:#6b7280}
+.stat-item b{display:block;font-size:13px;color:#1f2937;margin-top:2px}
+.valuation-line{font-size:12px;color:#374151;margin:6px 0;line-height:1.5}
+.ttm-box{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin:10px 0;font-size:12px;line-height:1.6}
+.badge{display:inline-block;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:600}
+.badge-normal{background:#dcfce7;color:#166534}
+.badge-trigger{background:#fee2e2;color:#991b1b}
+.badge-wait{background:#fef3c7;color:#92400e}
+.checklist{list-style:none;padding:0;margin:8px 0 0;font-size:12px}
+.checklist li{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed #e5e7eb}
+.ok{color:#16a34a;font-weight:600}.no{color:#9ca3af}
+.signal-list{max-height:180px;overflow-y:auto;margin-top:6px}
+.signal-item{font-size:11px;padding:6px 0;border-bottom:1px solid #f3f4f6}
+.signal-type-trigger{color:#dc2626;font-weight:700}
+.signal-type-reentry{color:#16a34a;font-weight:700}
+.warn-banner{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:12px;padding:10px 12px;font-size:12px;margin-bottom:14px}
+.fallback-text{color:#dc2626;font-weight:600}
+.chart-hint{font-size:10px;color:#9ca3af;text-align:center;margin-top:4px}
+.key-levels{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.kl-item{background:#fff;border-radius:12px;padding:10px 8px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+.kl-label{font-size:10px;color:#6b7280}
+.kl-val{font-size:14px;font-weight:700;margin-top:3px}
+.kl-sub{font-size:10px;color:#9ca3af;margin-top:2px}
+.term-row{display:flex;justify-content:space-between;gap:8px}
+.term-val{font-size:20px;font-weight:700}
+.term-note{font-size:11px;color:#4b5563;margin-top:8px;line-height:1.5}
+.sent-row{margin-top:10px}
+.sent-head{display:flex;justify-content:space-between;font-size:12px;color:#374151}
+.sent-bar{height:8px;background:#e5e7eb;border-radius:4px;margin-top:4px;overflow:hidden}
+.sent-bar>div{height:100%;background:#f59e0b;border-radius:4px}
+details.macro{background:#fff;border-radius:14px;padding:12px 16px;margin-bottom:14px;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+details.macro summary{cursor:pointer;font-size:13px;font-weight:600}
+.macro-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.macro-item{background:#f9fafb;border-radius:10px;padding:8px 10px;font-size:12px;color:#6b7280}
+.macro-item b{display:block;font-size:15px;color:#111827;margin-top:3px}
+@media(min-width:860px){body{padding:24px}.container{max-width:1080px}.desktop-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}.desktop-grid .card{margin-bottom:0}}
+@media(max-width:380px){.key-levels{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
 <body>
@@ -97,87 +85,37 @@
     <span id="updated">加载中...</span>
   </div>
 
-  <div id="warnBanner" class="warn-banner" style="display:none;"></div>
+  <div id="warnBanner" class="warn-banner" style="display:none"></div>
 
-  <!-- P1-6 关键价位速查条 -->
-  <div class="key-levels" id="keyLevels">
-    <div class="kl-item">
-      <div class="kl-label">20周线</div>
-      <div class="kl-val" id="klMa20">--</div>
-      <div class="kl-sub">波段防守参考</div>
-    </div>
-    <div class="kl-item">
-      <div class="kl-label">200日线</div>
-      <div class="kl-val" id="klMa200">--</div>
-      <div class="kl-sub">长期趋势线</div>
-    </div>
-    <div class="kl-item">
-      <div class="kl-label">-25% 目标</div>
-      <div class="kl-val" id="klTarget">--</div>
-      <div class="kl-sub">最大回撤目标价</div>
-    </div>
-    <div class="kl-item">
-      <div class="kl-label">距目标</div>
-      <div class="kl-val" id="klGap">--</div>
-      <div class="kl-sub" id="klGapSub">--</div>
-    </div>
+  <div class="key-levels">
+    <div class="kl-item"><div class="kl-label">20周线</div><div class="kl-val" id="klMa20">--</div><div class="kl-sub">波段防守参考</div></div>
+    <div class="kl-item"><div class="kl-label">200日线</div><div class="kl-val" id="klMa200">--</div><div class="kl-sub">长期趋势线</div></div>
+    <div class="kl-item"><div class="kl-label">-25% 目标</div><div class="kl-val" id="klTarget">--</div><div class="kl-sub">最大回撤目标价</div></div>
+    <div class="kl-item"><div class="kl-label">距目标</div><div class="kl-val" id="klGap">--</div><div class="kl-sub" id="klGapSub">--</div></div>
   </div>
 
   <div class="grid-2">
-    <div class="card">
-      <h3>CNN 恐慌贪婪</h3>
-      <div class="big-num" id="cnnVal">--</div>
-      <div class="sub" style="text-align:center;" id="cnnState">--</div>
-    </div>
-    <div class="card">
-      <h3>VIX / VXN</h3>
-      <div style="font-size:22px;font-weight:700;margin-top:6px;" id="vixVxn">-- / --</div>
-      <div class="sub blue" id="coeff">观察系数：--</div>
-      <div class="sub" id="qqqBrief">QQQ 年线 -- | 回撤 --</div>
-    </div>
+    <div class="card"><h3>CNN 恐慌贪婪</h3><div class="big-num" id="cnnVal">--</div><div class="sub" style="text-align:center" id="cnnState">--</div></div>
+    <div class="card"><h3>VIX / VXN</h3><div style="font-size:22px;font-weight:700;margin-top:6px" id="vixVxn">-- / --</div><div class="sub blue" id="coeff">观察系数：--</div><div class="sub" id="qqqBrief">QQQ 年线 -- | 回撤 --</div></div>
   </div>
 
-  <!-- P1-4 VIX 期限结构 -->
   <div class="card">
     <h3>VIX 期限结构</h3>
     <div class="term-row">
-      <div>
-        <div class="tag">VIX（近月）</div>
-        <div class="term-val" id="termVix">--</div>
-      </div>
-      <div>
-        <div class="tag">VIX3M（3个月）</div>
-        <div class="term-val" id="termVix3m">--</div>
-      </div>
-      <div>
-        <div class="tag">价差 (3M - VIX)</div>
-        <div class="term-val" id="termSpread">--</div>
-      </div>
+      <div><div class="tag">VIX（近月）</div><div class="term-val" id="termVix">--</div></div>
+      <div><div class="tag">VIX3M（3个月）</div><div class="term-val" id="termVix3m">--</div></div>
+      <div><div class="tag">价差 (3M - VIX)</div><div class="term-val" id="termSpread">--</div></div>
     </div>
-    <div style="margin-top:8px;">
-      <span id="termBadge" class="badge badge-normal">--</span>
-    </div>
+    <div style="margin-top:8px"><span id="termBadge" class="badge badge-normal">--</span></div>
     <div class="term-note" id="termNote">--</div>
   </div>
 
-  <!-- P1-5 情绪温度计历史分位 -->
   <div class="card">
     <h3>情绪温度计 · 10年历史分位（2016至今）</h3>
-    <div id="sentBox">
-      <div class="sent-row">
-        <div class="sent-head"><span>CNN 恐慌贪婪</span><span id="sentCnnTxt">--</span></div>
-        <div class="sent-bar"><div id="sentCnnBar" style="width:0%"></div></div>
-      </div>
-      <div class="sent-row">
-        <div class="sent-head"><span>VIX</span><span id="sentVixTxt">--</span></div>
-        <div class="sent-bar"><div id="sentVixBar" style="width:0%"></div></div>
-      </div>
-      <div class="sent-row">
-        <div class="sent-head"><span>VXN</span><span id="sentVxnTxt">--</span></div>
-        <div class="sent-bar"><div id="sentVxnBar" style="width:0%"></div></div>
-      </div>
-    </div>
-    <div class="tag" style="margin-top:8px;">分位表示当前值在过去10年样本中的位置（越高=越恐慌，CNN反向：越高=越贪婪）</div>
+    <div class="sent-row"><div class="sent-head"><span>CNN 恐慌贪婪</span><span id="sentCnnTxt">--</span></div><div class="sent-bar"><div id="sentCnnBar" style="width:0%"></div></div></div>
+    <div class="sent-row"><div class="sent-head"><span>VIX</span><span id="sentVixTxt">--</span></div><div class="sent-bar"><div id="sentVixBar" style="width:0%"></div></div></div>
+    <div class="sent-row"><div class="sent-head"><span>VXN</span><span id="sentVxnTxt">--</span></div><div class="sent-bar"><div id="sentVxnBar" style="width:0%"></div></div></div>
+    <div class="tag" style="margin-top:8px">分位表示当前值在过去10年样本中的位置（越高=越恐慌，CNN越高=越贪婪）</div>
   </div>
 
   <div class="card">
@@ -198,23 +136,15 @@
   <div class="desktop-grid">
     <div class="card">
       <h3>QQQ 波段规则</h3>
-      <div style="margin-bottom:8px;">
-        <span id="swingStateBadge" class="badge badge-normal">加载中...</span>
-      </div>
+      <div style="margin-bottom:8px"><span id="swingStateBadge" class="badge badge-normal">加载中...</span></div>
       <div class="sub" id="swingWeekInfo">--</div>
-
       <h4>回调触发检查（连续3周低于20周线 + 累跌≥5%）</h4>
       <ul class="checklist" id="callbackChecklist"></ul>
-
       <h4>重新入场检查（周收盘站上20/30周线）</h4>
       <ul class="checklist" id="reentryChecklist"></ul>
-
       <h4>历史回撤监测（目标 -25%）</h4>
       <div class="sub" id="ddMonitorText">--</div>
-      <div class="bar" style="height:10px; margin-top:8px;">
-        <div id="ddProgress" style="width:0%; background:#dc2626;"></div>
-      </div>
-
+      <div class="bar" style="height:10px;margin-top:8px"><div id="ddProgress" style="width:0%;background:#dc2626"></div></div>
       <h4>QQQ 周线图（近5年 + 20/30周线 + 信号）</h4>
       <div class="chart-legend">
         <span><i class="legend-dot" style="background:#2563eb"></i>周收盘</span>
@@ -223,8 +153,7 @@
         <span><i class="legend-dot" style="background:#dc2626"></i>回调触发</span>
         <span><i class="legend-dot" style="background:#16a34a"></i>重新入场</span>
       </div>
-      <canvas id="weeklyChart" style="height:190px;"></canvas>
-
+      <canvas id="weeklyChart" style="height:190px"></canvas>
       <h4>QQQ 信号历史记录</h4>
       <div class="signal-list" id="signalList">暂无记录</div>
     </div>
@@ -234,30 +163,17 @@
         <div class="card">
           <h3>纳指100 ETF (QQQ)</h3>
           <div class="price" id="qqqPrice">$--</div>
-          <div class="metric-label">200日均线偏离</div>
-          <div class="metric-val" id="qqqMa">--%</div>
-          <div class="tag" id="qqqMaTag">--</div>
-          <div class="metric-label">历史高点回撤</div>
-          <div class="metric-val" id="qqqDd">--%</div>
-          <div class="tag" id="qqqDdTag">--</div>
-          <div class="metric-label">指数远期 PE / 10年分位</div>
-          <div class="metric-val" id="qqqPe">--</div>
-          <div class="tag" id="qqqPeTag">--</div>
+          <div class="metric-label">200日均线偏离</div><div class="metric-val" id="qqqMa">--%</div><div class="tag" id="qqqMaTag">--</div>
+          <div class="metric-label">历史高点回撤</div><div class="metric-val" id="qqqDd">--%</div><div class="tag" id="qqqDdTag">--</div>
+          <div class="metric-label">指数远期 PE / 10年分位</div><div class="metric-val" id="qqqPe">--</div><div class="tag" id="qqqPeTag">--</div>
           <div class="bar"><div id="qqqBar" style="width:0%"></div></div>
         </div>
-
         <div class="card">
           <h3>标普500 ETF (VOO)</h3>
           <div class="price" id="vooPrice">$--</div>
-          <div class="metric-label">200日均线偏离</div>
-          <div class="metric-val" id="vooMa">--%</div>
-          <div class="tag" id="vooMaTag">--</div>
-          <div class="metric-label">历史高点回撤</div>
-          <div class="metric-val" id="vooDd">--%</div>
-          <div class="tag" id="vooDdTag">--</div>
-          <div class="metric-label">指数远期 PE / 10年分位</div>
-          <div class="metric-val" id="vooPe">--</div>
-          <div class="tag" id="vooPeTag">--</div>
+          <div class="metric-label">200日均线偏离</div><div class="metric-val" id="vooMa">--%</div><div class="tag" id="vooMaTag">--</div>
+          <div class="metric-label">历史高点回撤</div><div class="metric-val" id="vooDd">--%</div><div class="tag" id="vooDdTag">--</div>
+          <div class="metric-label">指数远期 PE / 10年分位</div><div class="metric-val" id="vooPe">--</div><div class="tag" id="vooPeTag">--</div>
           <div class="bar"><div id="vooBar" style="width:0%"></div></div>
         </div>
       </div>
@@ -282,498 +198,50 @@
           <input type="date" id="chartEnd" onchange="onDateInputChange('end')">
         </div>
         <div class="tag" id="rangeInfo">--</div>
-        <div class="chart-legend" style="margin-top:6px;">
+        <div class="chart-legend" style="margin-top:6px">
           <span><i class="legend-dot" style="background:#2563eb"></i>收盘</span>
           <span><i class="legend-dot" style="background:#f59e0b"></i>200日均线</span>
         </div>
-        <canvas id="priceChart" style="height:180px;"></canvas>
+        <canvas id="priceChart" style="height:180px"></canvas>
         <div class="chart-hint">左右拖动查看 · 双指/滚轮缩放 · 上方可自定义日期</div>
-
         <h4>回撤曲线（含 -25% 目标线）</h4>
         <div class="chart-legend">
           <span><i class="legend-dot" style="background:#dc2626"></i>回撤 %</span>
           <span><i class="legend-dot" style="background:#991b1b"></i>-25% 目标</span>
         </div>
-        <canvas id="ddChart" style="height:120px;"></canvas>
-        <div class="tag" style="margin-top:6px;">说明：VOO 2010年上市前使用 SPY（标普500 ETF）按衔接日比例换算拼接，保证1999起连续。</div>
+        <canvas id="ddChart" style="height:120px"></canvas>
+        <div class="tag" style="margin-top:6px">说明：VOO 2010年上市前使用 SPY 按衔接日比例换算拼接。</div>
         <div class="stats-grid" id="ddStats"></div>
       </div>
     </div>
   </div>
 
-  <!-- P1-7 宏观锚（可折叠） -->
   <details class="macro">
     <summary>🌐 宏观锚（10Y美债 + 下次FOMC）</summary>
     <div class="macro-grid">
-      <div class="macro-item">
-        10Y 美债收益率
-        <b id="macroTnx">--</b>
-        <span id="macroTnxChg" class="tag">--</span>
-      </div>
-      <div class="macro-item">
-        下次 FOMC
-        <b id="macroFomc">--</b>
-        <span id="macroFomcDays" class="tag">--</span>
-      </div>
+      <div class="macro-item">10Y 美债收益率<b id="macroTnx">--</b><span id="macroTnxChg" class="tag">--</span></div>
+      <div class="macro-item">下次 FOMC<b id="macroFomc">--</b><span id="macroFomcDays" class="tag">--</span></div>
     </div>
   </details>
 
   <div class="card">
     <h3>估值温度计（远期 PE + 10年分位 + PE TTM）</h3>
-    <div class="tag" id="peBasisNote" style="margin-bottom:8px;"></div>
+    <div class="tag" id="peBasisNote" style="margin-bottom:8px"></div>
     <div id="valuationBox" class="sub">加载中...</div>
-
     <div class="ttm-box" id="ttmBox">TTM PE 加载中...</div>
-
     <h4>10年远期 PE 历史（含最高/中位/最低参考）</h4>
     <div class="chart-legend">
       <span><i class="legend-dot" style="background:#7c3aed"></i>PE 历史</span>
       <span><i class="legend-dot" style="background:#6b7280"></i>10年中位</span>
       <span><i class="legend-dot" style="background:#dc2626"></i>10年最高</span>
       <span><i class="legend-dot" style="background:#16a34a"></i>10年最低</span>
-      <span style="color:#16a34a">■ 低估区</span>
-      <span style="color:#d97706">■ 合理区</span>
-      <span style="color:#dc2626">■ 高估区</span>
     </div>
-    <canvas id="peChart" style="height:140px;"></canvas>
-    <div class="tag" id="peNote">优先 History of Market 指数远期 PE；失败时走兜底并标红。TTM PE 按交易日随收盘自动更新。</div>
+    <canvas id="peChart" style="height:140px"></canvas>
+    <div class="tag" id="peNote">优先 History of Market 指数远期 PE；失败时走兜底并标红。TTM PE 按交易日自动更新。</div>
   </div>
 
   <div class="footer">公开数据仅供参考，不构成投资建议</div>
 </div>
-
-<script>
-const STATE = ["极度贪婪","正常市场","轻度恐慌","明显恐慌","高度恐慌","极端恐慌"];
-const PE_SOURCE = {
-  history_of_market: "History of Market",
-  live: "实时",
-  seed: "历史种子",
-  config_fallback: "配置兜底",
-  config: "配置兜底"
-};
-const PCT_SOURCE = {
-  history_of_market: "10年历史库",
-  history: "历史库",
-  config_fallback: "配置兜底",
-  config: "配置兜底"
-};
-const TTM_SOURCE = {
-  live: "实时",
-  cache: "缓存",
-  unavailable: "暂不可用"
-};
-const $ = id => document.getElementById(id);
-let currentSym = "qqq";
-let priceCanvas, ddCanvas, peCanvas, weeklyCanvas;
-let viewStart = 0, viewEnd = 0;
-
-function setMetricColor(el, val) {
-  el.className = "metric-val " + (val >= 0 ? "red" : "green");
-}
-
-function parseCSV(text) {
-  if (!text || !text.trim()) return [];
-  const lines = text.trim().split(/\r?\n/);
-  const headers = lines[0].split(",");
-  return lines.slice(1).filter(l => l.trim()).map(line => {
-    const vals = line.split(",");
-    const obj = {};
-    headers.forEach((h, i) => obj[h.trim()] = (vals[i] || "").trim());
-    return obj;
-  });
-}
-
-function sample(arr, max = 3000) {
-  if (arr.length <= max) return arr;
-  const step = Math.ceil(arr.length / max);
-  return arr.filter((_, i) => i % step === 0 || i === arr.length - 1);
-}
-
-function setupCanvas(canvas) {
-  const dpr = window.devicePixelRatio || 1;
-  const w = canvas.clientWidth || 320;
-  const h = canvas.clientHeight || 160;
-  canvas.width = w * dpr;
-  canvas.height = h * dpr;
-  const ctx = canvas.getContext("2d");
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  return { ctx, w, h };
-}
-
-function drawEmpty(canvas, text) {
-  const { ctx, w, h } = setupCanvas(canvas);
-  ctx.clearRect(0, 0, w, h);
-  ctx.fillStyle = "#9ca3af";
-  ctx.font = "12px sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText(text || "暂无数据", w / 2, h / 2);
-  ctx.textAlign = "left";
-}
-
-function drawLines(canvas, series, opts = {}) {
-  const { ctx, w, h } = setupCanvas(canvas);
-  ctx.clearRect(0, 0, w, h);
-
-  let allY = [];
-  series.forEach(s => s.data.forEach(p => {
-    if (p.y != null && !isNaN(p.y)) allY.push(p.y);
-  }));
-  if (opts.hLines) opts.hLines.forEach(l => {
-    if (l.y != null && !isNaN(l.y)) allY.push(l.y);
-  });
-  if (!allY.length) {
-    ctx.fillStyle = "#9ca3af";
-    ctx.font = "12px sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText("暂无历史数据", w / 2, h / 2);
-    ctx.textAlign = "left";
-    return;
-  }
-
-  const pad = { l: 42, r: 12, t: 10, b: 24 };
-  const plotW = w - pad.l - pad.r;
-  const plotH = h - pad.t - pad.b;
-
-  let minY = Math.min(...allY), maxY = Math.max(...allY);
-  if (opts.includeZero) {
-    minY = Math.min(minY, 0);
-    maxY = Math.max(maxY, 0);
-  }
-  if (minY === maxY) { minY -= 1; maxY += 1; }
-  const padY = (maxY - minY) * 0.08;
-  minY -= padY;
-  maxY += padY;
-
-  const n = Math.max(...series.map(s => s.data.length));
-  const xFor = i => pad.l + (n <= 1 ? 0 : i / (n - 1)) * plotW;
-  const yFor = v => pad.t + (1 - (v - minY) / (maxY - minY)) * plotH;
-
-  if (opts.bands) {
-    opts.bands.forEach(b => {
-      const y1 = yFor(b.hi), y2 = yFor(b.lo);
-      ctx.fillStyle = b.color;
-      ctx.fillRect(pad.l, Math.min(y1, y2), plotW, Math.abs(y2 - y1));
-    });
-  }
-
-  ctx.strokeStyle = "#e5e7eb";
-  ctx.lineWidth = 1;
-  ctx.font = "10px sans-serif";
-  ctx.fillStyle = "#9ca3af";
-  for (let i = 0; i <= 4; i++) {
-    const y = pad.t + plotH * i / 4;
-    ctx.beginPath();
-    ctx.moveTo(pad.l, y);
-    ctx.lineTo(w - pad.r, y);
-    ctx.stroke();
-    const val = maxY - (maxY - minY) * i / 4;
-    ctx.fillText(val.toFixed(1), 2, y + 3);
-  }
-
-  if (opts.hLines) {
-    opts.hLines.forEach(l => {
-      if (l.y == null || isNaN(l.y)) return;
-      const y = yFor(l.y);
-      ctx.strokeStyle = l.color || "#dc2626";
-      ctx.setLineDash([5, 4]);
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(pad.l, y);
-      ctx.lineTo(w - pad.r, y);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.fillStyle = l.color || "#dc2626";
-      ctx.font = "10px sans-serif";
-      ctx.fillText(l.label, pad.l + 4, y - 4);
-    });
-  }
-
-  series.forEach(s => {
-    ctx.strokeStyle = s.color;
-    ctx.lineWidth = s.width || 1.8;
-    ctx.beginPath();
-    let started = false;
-    s.data.forEach((p, i) => {
-      if (p.y == null || isNaN(p.y)) return;
-      const x = xFor(i), y = yFor(p.y);
-      if (!started) { ctx.moveTo(x, y); started = true; }
-      else ctx.lineTo(x, y);
-    });
-    ctx.stroke();
-  });
-
-  if (opts.markers) {
-    opts.markers.forEach(m => {
-      if (m.index == null || m.index < 0) return;
-      const x = xFor(m.index), y = yFor(m.y);
-      if (isNaN(y)) return;
-      ctx.fillStyle = m.color;
-      ctx.beginPath();
-      ctx.arc(x, y, 4, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = "#fff";
-      ctx.lineWidth = 1;
-      ctx.stroke();
-    });
-  }
-
-  const dates = series[0]?.data.map(p => p.x) || [];
-  if (dates.length) {
-    ctx.fillStyle = "#9ca3af";
-    const multiYear = dates[0].slice(0, 4) !== dates[dates.length - 1].slice(0, 4);
-    const idxs = [0, Math.floor((dates.length - 1) / 2), dates.length - 1];
-    idxs.forEach(i => {
-      if (dates[i]) {
-        const x = xFor(i);
-        ctx.textAlign = i === 0 ? "left" : i === dates.length - 1 ? "right" : "center";
-        const label = multiYear ? dates[i].slice(0, 7) : dates[i].slice(5);
-        ctx.fillText(label, x, h - 6);
-      }
-    });
-    ctx.textAlign = "left";
-  }
-}
-
-function findNearestIndex(dateStr) {
-  const rows = window._priceRows || [];
-  if (!rows.length) return 0;
-  if (dateStr <= rows[0].date) return 0;
-  if (dateStr >= rows[rows.length - 1].date) return rows.length - 1;
-  let lo = 0, hi = rows.length - 1;
-  while (lo <= hi) {
-    const mid = (lo + hi) >> 1;
-    if (rows[mid].date < dateStr) lo = mid + 1;
-    else if (rows[mid].date > dateStr) hi = mid - 1;
-    else return mid;
-  }
-  const idx1 = Math.min(rows.length - 1, lo);
-  const idx0 = Math.max(0, lo - 1);
-  const dStr = new Date(dateStr + "T00:00:00Z").getTime();
-  const d1 = Math.abs(new Date(rows[idx1].date + "T00:00:00Z").getTime() - dStr);
-  const d0 = Math.abs(new Date(rows[idx0].date + "T00:00:00Z").getTime() - dStr);
-  return d1 < d0 ? idx1 : idx0;
-}
-
-function updateRangeUI() {
-  const rows = window._priceRows || [];
-  if (!rows.length) return;
-  const s = rows[viewStart], e = rows[viewEnd];
-  if (s && $("chartStart")) $("chartStart").value = s.date;
-  if (e && $("chartEnd")) $("chartEnd").value = e.date;
-  if ($("rangeInfo")) {
-    $("rangeInfo").textContent = `当前区间：${s.date} ~ ${e.date}（${viewEnd - viewStart + 1} 个交易日）`;
-  }
-}
-
-function applyPreset(range) {
-  const rows = window._priceRows || [];
-  if (!rows.length) return;
-  if (range === "all") {
-    viewStart = 0; viewEnd = rows.length - 1;
-  } else {
-    const years = range === "10y" ? 10 : range === "5y" ? 5 : 1;
-    const lastDate = new Date(rows[rows.length - 1].date + "T00:00:00Z");
-    const cut = new Date(lastDate);
-    cut.setUTCFullYear(cut.getUTCFullYear() - years);
-    const cutStr = cut.toISOString().slice(0, 10);
-    viewStart = Math.max(0, findNearestIndex(cutStr));
-    viewEnd = rows.length - 1;
-  }
-  updateRangeUI();
-  renderCharts();
-}
-
-function zoomChart(factor) {
-  const rows = window._priceRows || [];
-  const total = rows.length;
-  if (!total) return;
-  const curLen = viewEnd - viewStart + 1;
-  let newLen = Math.round(curLen * factor);
-  newLen = Math.max(20, Math.min(total, newLen));
-  const center = (viewStart + viewEnd) / 2;
-  let ns = Math.round(center - newLen / 2);
-  let ne = ns + newLen - 1;
-  if (ns < 0) { ns = 0; ne = newLen - 1; }
-  if (ne >= total) { ne = total - 1; ns = ne - newLen + 1; }
-  viewStart = Math.max(0, ns);
-  viewEnd = Math.min(total - 1, ne);
-  updateRangeUI();
-  renderCharts();
-}
-
-function onDateInputChange(which) {
-  const rows = window._priceRows || [];
-  if (!rows.length) return;
-  const sVal = $("chartStart").value;
-  const eVal = $("chartEnd").value;
-  let si = sVal ? findNearestIndex(sVal) : viewStart;
-  let ei = eVal ? findNearestIndex(eVal) : viewEnd;
-  if (si > ei) {
-    if (which === "start") ei = si;
-    else si = ei;
-  }
-  viewStart = Math.max(0, Math.min(si, rows.length - 1));
-  viewEnd = Math.max(viewStart, Math.min(ei, rows.length - 1));
-  updateRangeUI();
-  renderCharts();
-}
-
-function bindPanZoom(canvas) {
-  if (!canvas) return;
-  canvas.style.touchAction = "none";
-  canvas.style.cursor = "grab";
-  let mode = null;
-  let startX = 0, startS = 0, startE = 0;
-  let pinchDist0 = 0, pinchLen0 = 0, pinchCenter0 = 0;
-  let raf = null;
-
-  const requestRender = () => {
-    if (raf) return;
-    raf = requestAnimationFrame(() => {
-      raf = null;
-      updateRangeUI();
-      renderCharts();
-    });
-  };
-
-  canvas.addEventListener("touchstart", (e) => {
-    if (!window._priceRows || !window._priceRows.length) return;
-    if (e.touches.length === 1) {
-      mode = "pan";
-      startX = e.touches[0].clientX;
-      startS = viewStart; startE = viewEnd;
-    } else if (e.touches.length >= 2) {
-      mode = "pinch";
-      const t1 = e.touches[0], t2 = e.touches[1];
-      pinchDist0 = Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY) || 1;
-      pinchLen0 = viewEnd - viewStart + 1;
-      pinchCenter0 = (viewStart + viewEnd) / 2;
-    }
-    e.preventDefault();
-  }, { passive: false });
-
-  canvas.addEventListener("touchmove", (e) => {
-    if (!window._priceRows || !window._priceRows.length) return;
-    const total = window._priceRows.length;
-    if (mode === "pan" && e.touches.length === 1) {
-      const dx = e.touches[0].clientX - startX;
-      const w = canvas.clientWidth || 320;
-      const len = startE - startS + 1;
-      const shift = Math.round(-dx / w * len);
-      let ns = startS + shift;
-      let ne = ns + len - 1;
-      if (ns < 0) { ns = 0; ne = len - 1; }
-      if (ne >= total) { ne = total - 1; ns = ne - len + 1; }
-      viewStart = Math.max(0, ns);
-      viewEnd = Math.min(total - 1, ne);
-      requestRender();
-    } else if (mode === "pinch" && e.touches.length >= 2) {
-      const t1 = e.touches[0], t2 = e.touches[1];
-      const dist = Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY) || 1;
-      const scale = dist / pinchDist0;
-      let newLen = Math.round(pinchLen0 / scale);
-      newLen = Math.max(20, Math.min(total, newLen));
-      let ns = Math.round(pinchCenter0 - newLen / 2);
-      let ne = ns + newLen - 1;
-      if (ns < 0) { ns = 0; ne = newLen - 1; }
-      if (ne >= total) { ne = total - 1; ns = ne - newLen + 1; }
-      viewStart = Math.max(0, ns);
-      viewEnd = Math.min(total - 1, ne);
-      requestRender();
-    }
-    e.preventDefault();
-  }, { passive: false });
-
-  const endTouch = (e) => {
-    if (e.touches && e.touches.length === 1) {
-      mode = "pan";
-      startX = e.touches[0].clientX;
-      startS = viewStart; startE = viewEnd;
-    } else if (!e.touches || e.touches.length === 0) {
-      mode = null;
-    }
-  };
-  canvas.addEventListener("touchend", endTouch);
-  canvas.addEventListener("touchcancel", () => { mode = null; });
-
-  canvas.addEventListener("mousedown", (e) => {
-    if (!window._priceRows || !window._priceRows.length) return;
-    mode = "pan";
-    startX = e.clientX;
-    startS = viewStart; startE = viewEnd;
-    e.preventDefault();
-  });
-  window.addEventListener("mousemove", (e) => {
-    if (mode !== "pan") return;
-    const total = (window._priceRows || []).length;
-    if (!total) return;
-    const dx = e.clientX - startX;
-    const w = canvas.clientWidth || 320;
-    const len = startE - startS + 1;
-    const shift = Math.round(-dx / w * len);
-    let ns = startS + shift;
-    let ne = ns + len - 1;
-    if (ns < 0) { ns = 0; ne = len - 1; }
-    if (ne >= total) { ne = total - 1; ns = ne - len + 1; }
-    viewStart = Math.max(0, ns);
-    viewEnd = Math.min(total - 1, ne);
-    requestRender();
-  });
-  window.addEventListener("mouseup", () => { if (mode === "pan") mode = null; });
-
-  canvas.addEventListener("wheel", (e) => {
-    if (!window._priceRows || !window._priceRows.length) return;
-    e.preventDefault();
-    const total = window._priceRows.length;
-    const rect = canvas.getBoundingClientRect();
-    const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / (rect.width || 1)));
-    const curLen = viewEnd - viewStart + 1;
-    const factor = e.deltaY > 0 ? 1.2 : 0.83;
-    let newLen = Math.round(curLen * factor);
-    newLen = Math.max(20, Math.min(total, newLen));
-    const anchor = viewStart + ratio * curLen;
-    let ns = Math.round(anchor - ratio * newLen);
-    let ne = ns + newLen - 1;
-    if (ns < 0) { ns = 0; ne = newLen - 1; }
-    if (ne >= total) { ne = total - 1; ns = ne - newLen + 1; }
-    viewStart = Math.max(0, ns);
-    viewEnd = Math.min(total - 1, ne);
-    updateRangeUI();
-    renderCharts();
-  }, { passive: false });
-}
-
-function renderQuality(d) {
-  const q = d.data_quality || { ok: true, issues: [] };
-  if (q.ok) {
-    $("warnBanner").style.display = "none";
-  } else {
-    $("warnBanner").style.display = "block";
-    $("warnBanner").innerHTML = `<b>⚠️ 数据质量警示</b><br>` + q.issues.map(x => `• ${x}`).join("<br>");
-  }
-}
-
-function renderKeyLevels(d) {
-  const kl = d.key_levels || {};
-  const fmt = v => (v == null || isNaN(v)) ? "--" : `$${Number(v).toFixed(0)}`;
-  $("klMa20").textContent = fmt(kl.ma20_week);
-  $("klMa200").textContent = fmt(kl.ma200_day);
-  $("klTarget").textContent = fmt(kl.target_25_price);
-  const gap = kl.gap_to_target_pct_points;
-  if (gap == null || isNaN(gap)) {
-    $("klGap").textContent = "--";
-    $("klGapSub").textContent = "--";
-  } else if (gap <= 0) {
-    $("klGap").textContent = "已触及";
-    $("klGap").className = "kl-val red";
-    $("klGapSub").textContent = `当前回撤 ${kl.current_drawdown_pct}%`;
-  } else {
-    $("klGap").textContent = `还差 ${Number(gap).toFixed(1)} pt`;
-    $("klGap").className = "kl-val orange";
-    $("klGapSub").textContent = `还需再跌 ${Math.abs(kl.further_drop_needed_pct || 0).toFixed(1)}%`;
-  }
-}
-
-function renderVixTerm(d) {
-  const t = d.vix_term || {};
-  const v = t.vix, v3 = t.vix3m, sp = t.sprea
+<script src="./app.js"></script>
+</body>
+</html>
