@@ -29,16 +29,20 @@
   .bar { height:6px; background:#e5e7eb; border-radius:3px; margin-top:8px; overflow:hidden; }
   .bar > div { height:100%; background:#2563eb; border-radius:3px; }
   .footer { font-size:11px; color:#9ca3af; text-align:center; margin-top:8px; }
-  .btn-row { display:flex; gap:8px; margin-bottom:8px; }
-  .btn-row button { background:#e5e7eb; color:#374151; border:0; border-radius:8px; padding:6px 12px; font-size:12px; }
+  .btn-row { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
+  .btn-row button { background:#e5e7eb; color:#374151; border:0; border-radius:8px; padding:5px 9px; font-size:11px; }
   .btn-row button.active { background:#2563eb; color:#fff; }
+  .date-row { display:flex; align-items:center; gap:6px; margin:6px 0; font-size:11px; color:#6b7280; }
+  .date-row input[type="date"] { border:1px solid #e5e7eb; border-radius:8px; padding:4px 6px; font-size:11px; color:#374151; background:#fff; flex:1; min-width:0; }
   .chart-legend { font-size:11px; color:#6b7280; display:flex; gap:12px; flex-wrap:wrap; margin:4px 0 8px; }
   .legend-dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:4px; }
-  canvas { width:100%; display:block; background:#fff; }
+  canvas { width:100%; display:block; background:#fff; border-radius:8px; }
   .stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px; }
   .stat-item { background:#f9fafb; border-radius:8px; padding:6px 8px; font-size:11px; color:#6b7280; }
   .stat-item b { display:block; font-size:13px; color:#1f2937; margin-top:2px; }
   .valuation-line { font-size:12px; color:#374151; margin:6px 0; line-height:1.5; }
+  .ttm-box { background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:10px 12px; margin:10px 0; font-size:12px; line-height:1.6; color:#374151; }
+  .ttm-box b { font-size:13px; color:#111827; }
   .badge { display:inline-block; padding:3px 8px; border-radius:999px; font-size:11px; font-weight:600; }
   .badge-normal { background:#dcfce7; color:#166534; }
   .badge-trigger { background:#fee2e2; color:#991b1b; }
@@ -53,6 +57,7 @@
   .signal-type-reentry { color:#16a34a; font-weight:700; }
   .warn-banner { background:#fef2f2; border:1px solid #fecaca; color:#991b1b; border-radius:12px; padding:10px 12px; font-size:12px; line-height:1.5; margin-bottom:14px; }
   .fallback-text { color:#dc2626; font-weight:600; }
+  .chart-hint { font-size:10px; color:#9ca3af; text-align:center; margin-top:4px; }
   @media (min-width: 860px) {
     body { padding: 24px; }
     .container { max-width: 1080px; }
@@ -167,32 +172,52 @@
       </div>
 
       <div class="card">
-        <h3>历史走势（近5年）</h3>
+        <h3>历史走势（1999至今 · 可拖动/缩放）</h3>
         <div class="btn-row">
           <button id="btnQQQ" class="active" onclick="switchSym('qqq')">QQQ</button>
           <button id="btnVOO" onclick="switchSym('voo')">VOO</button>
         </div>
-        <div class="chart-legend">
+        <div class="btn-row">
+          <button onclick="applyPreset('all')">1999至今</button>
+          <button onclick="applyPreset('10y')">近10年</button>
+          <button onclick="applyPreset('5y')">近5年</button>
+          <button onclick="applyPreset('1y')">近1年</button>
+          <button onclick="zoomChart(0.7)">放大 +</button>
+          <button onclick="zoomChart(1.4)">缩小 -</button>
+        </div>
+        <div class="date-row">
+          <input type="date" id="chartStart" onchange="onDateInputChange('start')">
+          <span>至</span>
+          <input type="date" id="chartEnd" onchange="onDateInputChange('end')">
+        </div>
+        <div class="tag" id="rangeInfo">--</div>
+        <div class="chart-legend" style="margin-top:6px;">
           <span><i class="legend-dot" style="background:#2563eb"></i>收盘</span>
           <span><i class="legend-dot" style="background:#f59e0b"></i>200日均线</span>
         </div>
         <canvas id="priceChart" style="height:180px;"></canvas>
+        <div class="chart-hint">左右拖动查看 · 双指/滚轮缩放 · 上方可自定义日期</div>
+
         <h4>回撤曲线（含 -25% 目标线）</h4>
         <div class="chart-legend">
           <span><i class="legend-dot" style="background:#dc2626"></i>回撤 %</span>
           <span><i class="legend-dot" style="background:#991b1b"></i>-25% 目标</span>
         </div>
         <canvas id="ddChart" style="height:120px;"></canvas>
+        <div class="tag" style="margin-top:6px;">说明：VOO 2010年上市前使用 SPY（标普500 ETF）按衔接日比例换算拼接，保证1999起连续。</div>
         <div class="stats-grid" id="ddStats"></div>
       </div>
     </div>
   </div>
 
   <div class="card">
-    <h3>估值温度计（指数远期 PE + 同口径10年分位）</h3>
+    <h3>估值温度计（远期 PE + 10年分位 + PE TTM）</h3>
     <div class="tag" id="peBasisNote" style="margin-bottom:8px;"></div>
     <div id="valuationBox" class="sub">加载中...</div>
-    <h4>10年 PE 历史（含最高/中位/最低参考）</h4>
+
+    <div class="ttm-box" id="ttmBox">TTM PE 加载中...</div>
+
+    <h4>10年远期 PE 历史（含最高/中位/最低参考）</h4>
     <div class="chart-legend">
       <span><i class="legend-dot" style="background:#7c3aed"></i>PE 历史</span>
       <span><i class="legend-dot" style="background:#6b7280"></i>10年中位</span>
@@ -203,7 +228,7 @@
       <span style="color:#dc2626">■ 高估区</span>
     </div>
     <canvas id="peChart" style="height:140px;"></canvas>
-    <div class="tag" id="peNote">优先 History of Market 指数远期 PE；失败时走兜底并标红</div>
+    <div class="tag" id="peNote">优先 History of Market 指数远期 PE；失败时走兜底并标红。TTM PE 按交易日随收盘自动更新。</div>
   </div>
 
   <div class="footer">公开数据仅供参考，不构成投资建议</div>
@@ -224,9 +249,15 @@ const PCT_SOURCE = {
   config_fallback: "配置兜底",
   config: "配置兜底"
 };
+const TTM_SOURCE = {
+  live: "实时",
+  cache: "缓存",
+  unavailable: "暂不可用"
+};
 const $ = id => document.getElementById(id);
 let currentSym = "qqq";
 let priceCanvas, ddCanvas, peCanvas, weeklyCanvas;
+let viewStart = 0, viewEnd = 0;
 
 function setMetricColor(el, val) {
   el.className = "metric-val " + (val >= 0 ? "red" : "green");
@@ -244,7 +275,7 @@ function parseCSV(text) {
   });
 }
 
-function sample(arr, max = 500) {
+function sample(arr, max = 3000) {
   if (arr.length <= max) return arr;
   const step = Math.ceil(arr.length / max);
   return arr.filter((_, i) => i % step === 0 || i === arr.length - 1);
@@ -381,16 +412,227 @@ function drawLines(canvas, series, opts = {}) {
   const dates = series[0]?.data.map(p => p.x) || [];
   if (dates.length) {
     ctx.fillStyle = "#9ca3af";
+    const multiYear = dates[0].slice(0, 4) !== dates[dates.length - 1].slice(0, 4);
     const idxs = [0, Math.floor((dates.length - 1) / 2), dates.length - 1];
     idxs.forEach(i => {
       if (dates[i]) {
         const x = xFor(i);
         ctx.textAlign = i === 0 ? "left" : i === dates.length - 1 ? "right" : "center";
-        ctx.fillText(dates[i].slice(5), x, h - 6);
+        const label = multiYear ? dates[i].slice(0, 7) : dates[i].slice(5);
+        ctx.fillText(label, x, h - 6);
       }
     });
     ctx.textAlign = "left";
   }
+}
+
+function findNearestIndex(dateStr) {
+  const rows = window._priceRows || [];
+  if (!rows.length) return 0;
+  if (dateStr <= rows[0].date) return 0;
+  if (dateStr >= rows[rows.length - 1].date) return rows.length - 1;
+  let lo = 0, hi = rows.length - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (rows[mid].date < dateStr) lo = mid + 1;
+    else if (rows[mid].date > dateStr) hi = mid - 1;
+    else return mid;
+  }
+  const idx1 = Math.min(rows.length - 1, lo);
+  const idx0 = Math.max(0, lo - 1);
+  const dStr = new Date(dateStr + "T00:00:00Z").getTime();
+  const d1 = Math.abs(new Date(rows[idx1].date + "T00:00:00Z").getTime() - dStr);
+  const d0 = Math.abs(new Date(rows[idx0].date + "T00:00:00Z").getTime() - dStr);
+  return d1 < d0 ? idx1 : idx0;
+}
+
+function updateRangeUI() {
+  const rows = window._priceRows || [];
+  if (!rows.length) return;
+  const s = rows[viewStart], e = rows[viewEnd];
+  if (s && $("chartStart")) $("chartStart").value = s.date;
+  if (e && $("chartEnd")) $("chartEnd").value = e.date;
+  if ($("rangeInfo")) {
+    $("rangeInfo").textContent = `当前区间：${s.date} ~ ${e.date}（${viewEnd - viewStart + 1} 个交易日）`;
+  }
+}
+
+function applyPreset(range) {
+  const rows = window._priceRows || [];
+  if (!rows.length) return;
+  if (range === "all") {
+    viewStart = 0; viewEnd = rows.length - 1;
+  } else {
+    const years = range === "10y" ? 10 : range === "5y" ? 5 : 1;
+    const lastDate = new Date(rows[rows.length - 1].date + "T00:00:00Z");
+    const cut = new Date(lastDate);
+    cut.setUTCFullYear(cut.getUTCFullYear() - years);
+    const cutStr = cut.toISOString().slice(0, 10);
+    viewStart = Math.max(0, findNearestIndex(cutStr));
+    viewEnd = rows.length - 1;
+  }
+  updateRangeUI();
+  renderCharts();
+}
+
+function zoomChart(factor) {
+  const rows = window._priceRows || [];
+  const total = rows.length;
+  if (!total) return;
+  const curLen = viewEnd - viewStart + 1;
+  let newLen = Math.round(curLen * factor);
+  newLen = Math.max(20, Math.min(total, newLen));
+  const center = (viewStart + viewEnd) / 2;
+  let ns = Math.round(center - newLen / 2);
+  let ne = ns + newLen - 1;
+  if (ns < 0) { ns = 0; ne = newLen - 1; }
+  if (ne >= total) { ne = total - 1; ns = ne - newLen + 1; }
+  viewStart = Math.max(0, ns);
+  viewEnd = Math.min(total - 1, ne);
+  updateRangeUI();
+  renderCharts();
+}
+
+function onDateInputChange(which) {
+  const rows = window._priceRows || [];
+  if (!rows.length) return;
+  const sVal = $("chartStart").value;
+  const eVal = $("chartEnd").value;
+  let si = sVal ? findNearestIndex(sVal) : viewStart;
+  let ei = eVal ? findNearestIndex(eVal) : viewEnd;
+  if (si > ei) {
+    if (which === "start") ei = si;
+    else si = ei;
+  }
+  viewStart = Math.max(0, Math.min(si, rows.length - 1));
+  viewEnd = Math.max(viewStart, Math.min(ei, rows.length - 1));
+  updateRangeUI();
+  renderCharts();
+}
+
+function bindPanZoom(canvas) {
+  if (!canvas) return;
+  canvas.style.touchAction = "none";
+  canvas.style.cursor = "grab";
+  let mode = null;
+  let startX = 0, startS = 0, startE = 0;
+  let pinchDist0 = 0, pinchLen0 = 0, pinchCenter0 = 0;
+  let raf = null;
+
+  const requestRender = () => {
+    if (raf) return;
+    raf = requestAnimationFrame(() => {
+      raf = null;
+      updateRangeUI();
+      renderCharts();
+    });
+  };
+
+  canvas.addEventListener("touchstart", (e) => {
+    if (!window._priceRows || !window._priceRows.length) return;
+    if (e.touches.length === 1) {
+      mode = "pan";
+      startX = e.touches[0].clientX;
+      startS = viewStart; startE = viewEnd;
+    } else if (e.touches.length >= 2) {
+      mode = "pinch";
+      const t1 = e.touches[0], t2 = e.touches[1];
+      pinchDist0 = Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY) || 1;
+      pinchLen0 = viewEnd - viewStart + 1;
+      pinchCenter0 = (viewStart + viewEnd) / 2;
+    }
+    e.preventDefault();
+  }, { passive: false });
+
+  canvas.addEventListener("touchmove", (e) => {
+    if (!window._priceRows || !window._priceRows.length) return;
+    const total = window._priceRows.length;
+    if (mode === "pan" && e.touches.length === 1) {
+      const dx = e.touches[0].clientX - startX;
+      const w = canvas.clientWidth || 320;
+      const len = startE - startS + 1;
+      const shift = Math.round(-dx / w * len);
+      let ns = startS + shift;
+      let ne = ns + len - 1;
+      if (ns < 0) { ns = 0; ne = len - 1; }
+      if (ne >= total) { ne = total - 1; ns = ne - len + 1; }
+      viewStart = Math.max(0, ns);
+      viewEnd = Math.min(total - 1, ne);
+      requestRender();
+    } else if (mode === "pinch" && e.touches.length >= 2) {
+      const t1 = e.touches[0], t2 = e.touches[1];
+      const dist = Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY) || 1;
+      const scale = dist / pinchDist0;
+      let newLen = Math.round(pinchLen0 / scale);
+      newLen = Math.max(20, Math.min(total, newLen));
+      let ns = Math.round(pinchCenter0 - newLen / 2);
+      let ne = ns + newLen - 1;
+      if (ns < 0) { ns = 0; ne = newLen - 1; }
+      if (ne >= total) { ne = total - 1; ns = ne - newLen + 1; }
+      viewStart = Math.max(0, ns);
+      viewEnd = Math.min(total - 1, ne);
+      requestRender();
+    }
+    e.preventDefault();
+  }, { passive: false });
+
+  const endTouch = (e) => {
+    if (e.touches && e.touches.length === 1) {
+      mode = "pan";
+      startX = e.touches[0].clientX;
+      startS = viewStart; startE = viewEnd;
+    } else if (!e.touches || e.touches.length === 0) {
+      mode = null;
+    }
+  };
+  canvas.addEventListener("touchend", endTouch);
+  canvas.addEventListener("touchcancel", () => { mode = null; });
+
+  canvas.addEventListener("mousedown", (e) => {
+    if (!window._priceRows || !window._priceRows.length) return;
+    mode = "pan";
+    startX = e.clientX;
+    startS = viewStart; startE = viewEnd;
+    e.preventDefault();
+  });
+  window.addEventListener("mousemove", (e) => {
+    if (mode !== "pan") return;
+    const total = (window._priceRows || []).length;
+    if (!total) return;
+    const dx = e.clientX - startX;
+    const w = canvas.clientWidth || 320;
+    const len = startE - startS + 1;
+    const shift = Math.round(-dx / w * len);
+    let ns = startS + shift;
+    let ne = ns + len - 1;
+    if (ns < 0) { ns = 0; ne = len - 1; }
+    if (ne >= total) { ne = total - 1; ns = ne - len + 1; }
+    viewStart = Math.max(0, ns);
+    viewEnd = Math.min(total - 1, ne);
+    requestRender();
+  });
+  window.addEventListener("mouseup", () => { if (mode === "pan") mode = null; });
+
+  canvas.addEventListener("wheel", (e) => {
+    if (!window._priceRows || !window._priceRows.length) return;
+    e.preventDefault();
+    const total = window._priceRows.length;
+    const rect = canvas.getBoundingClientRect();
+    const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / (rect.width || 1)));
+    const curLen = viewEnd - viewStart + 1;
+    const factor = e.deltaY > 0 ? 1.2 : 0.83;
+    let newLen = Math.round(curLen * factor);
+    newLen = Math.max(20, Math.min(total, newLen));
+    const anchor = viewStart + ratio * curLen;
+    let ns = Math.round(anchor - ratio * newLen);
+    let ne = ns + newLen - 1;
+    if (ns < 0) { ns = 0; ne = newLen - 1; }
+    if (ne >= total) { ne = total - 1; ns = ne - newLen + 1; }
+    viewStart = Math.max(0, ns);
+    viewEnd = Math.min(total - 1, ne);
+    updateRangeUI();
+    renderCharts();
+  }, { passive: false });
 }
 
 function renderQuality(d) {
@@ -516,184 +758,4 @@ function render(d) {
 }
 
 function renderValuation(d) {
-  $("peBasisNote").textContent = `口径：${d.pe_basis || "指数远期PE"}；分位：${d.percentile_basis || "同口径10年历史分位"}`;
-  const q = d.qqq, v = d.voo;
-  const line = (name, x) =>
-    `${name}：<b>${x.pe}x</b> · 10年分位 <b>${x.percentile}%</b> · ${x.label}` +
-    `<span class="tag">（PE来源：${PE_SOURCE[x.pe_source] || x.pe_source}；分位：${PCT_SOURCE[x.percentile_source] || x.percentile_source}，历史 ${x.history_count || 0} 条）</span>`;
-  $("valuationBox").innerHTML =
-    `<div class="valuation-line">${line("QQQ", q)}</div>` +
-    `<div class="valuation-line">${line("VOO", v)}</div>`;
-}
-
-function fmtPct(v) {
-  return v == null || isNaN(v) ? "--" : Number(v).toFixed(2) + "%";
-}
-
-function renderStats(sym) {
-  const s = (window._data.stats || {})[sym.toUpperCase()] || {};
-  const items = [
-    ["当前回撤", fmtPct(s.current_drawdown)],
-    ["近1年最大回撤", fmtPct(s.max_drawdown_1y)],
-    ["近10年最大回撤", fmtPct(s.max_drawdown_10y)],
-    ["10年平均回撤", fmtPct(s.avg_drawdown_10y)],
-    ["≤-10%天数占比", s.pct_days_below_10 != null ? s.pct_days_below_10 + "%" : "--"],
-  ];
-  $("ddStats").innerHTML = items.map(([k, v]) => `<div class="stat-item">${k}<b>${v}</b></div>`).join("");
-}
-
-function renderCharts() {
-  const rows = window._priceRows || [];
-  if (!rows.length) {
-    drawEmpty(priceCanvas, "历史走势数据生成中...");
-    drawEmpty(ddCanvas, "");
-    return;
-  }
-  const useRows = sample(rows, 500);
-  const sym = currentSym;
-  const closeKey = sym + "_close";
-  const maKey = sym + "_ma200";
-  const ddKey = sym + "_drawdown";
-
-  drawLines(priceCanvas, [
-    { label: "收盘", color: "#2563eb", data: useRows.map(r => ({ x: r.date, y: parseFloat(r[closeKey]) })) },
-    { label: "200日均线", color: "#f59e0b", data: useRows.map(r => ({ x: r.date, y: parseFloat(r[maKey]) })) }
-  ], {});
-
-  drawLines(ddCanvas, [
-    { label: "回撤%", color: "#dc2626", data: useRows.map(r => ({ x: r.date, y: parseFloat(r[ddKey]) })) }
-  ], {
-    includeZero: true,
-    hLines: [{ y: -25, color: "#991b1b", label: "-25%目标" }]
-  });
-}
-
-function renderWeeklyChart() {
-  const rows = window._weeklyRows || [];
-  if (!rows.length) {
-    drawEmpty(weeklyCanvas, "周线数据生成中...");
-    return;
-  }
-  const useRows = sample(rows, 300);
-  const dateToIdx = {};
-  useRows.forEach((r, i) => dateToIdx[r.date] = i);
-
-  const signals = (window._data.qqq_swing?.signals || []);
-  const closeByDate = {};
-  useRows.forEach(r => closeByDate[r.date] = parseFloat(r.close));
-
-  const markers = [];
-  signals.forEach(s => {
-    let idx = dateToIdx[s.date];
-    if (idx == null) {
-      const d = new Date(s.date).getTime();
-      let best = -1, bestDiff = Infinity;
-      useRows.forEach((r, i) => {
-        const diff = Math.abs(new Date(r.date).getTime() - d);
-        if (diff < bestDiff) { bestDiff = diff; best = i; }
-      });
-      if (bestDiff <= 7 * 86400000) idx = best;
-    }
-    if (idx != null) {
-      markers.push({
-        index: idx,
-        y: closeByDate[useRows[idx].date],
-        color: s.type === "回调触发" ? "#dc2626" : "#16a34a"
-      });
-    }
-  });
-
-  drawLines(weeklyCanvas, [
-    { label: "周收盘", color: "#2563eb", data: useRows.map(r => ({ x: r.date, y: parseFloat(r.close) })) },
-    { label: "20周线", color: "#f59e0b", data: useRows.map(r => ({ x: r.date, y: parseFloat(r.ma20) })) },
-    { label: "30周线", color: "#7c3aed", data: useRows.map(r => ({ x: r.date, y: parseFloat(r.ma30) })) }
-  ], { markers });
-}
-
-function renderPEChart() {
-  const sym = currentSym.toUpperCase();
-  const peHist = (window._peHistory || {})[sym] || {};
-  let series = (peHist.series || []).map(p => ({ x: p.date, y: parseFloat(p.pe) }));
-  if (series.length < 2) {
-    const historyRows = window._historyRows || [];
-    const key = currentSym + "_pe";
-    series = historyRows
-      .filter(r => !isNaN(parseFloat(r[key])))
-      .map(r => ({ x: r.date, y: parseFloat(r[key]) }));
-  }
-  if (series.length < 2) {
-    drawEmpty(peCanvas, "估值历史积累中");
-    return;
-  }
-
-  const min = peHist.min, med = peHist.median, max = peHist.max;
-  const hLines = [];
-  if (min != null) hLines.push({ y: min, color: "#16a34a", label: "10年最低" });
-  if (med != null) hLines.push({ y: med, color: "#6b7280", label: "10年中位" });
-  if (max != null) hLines.push({ y: max, color: "#dc2626", label: "10年最高" });
-
-  const bands = [];
-  if (min != null && med != null) bands.push({ lo: min, hi: med, color: "rgba(22,163,74,0.06)" });
-  if (med != null && max != null) bands.push({ lo: med, hi: max, color: "rgba(220,38,38,0.05)" });
-
-  drawLines(peCanvas, [
-    { label: sym + " PE", color: "#7c3aed", data: series }
-  ], { hLines, bands });
-}
-
-function switchSym(sym) {
-  currentSym = sym;
-  $("btnQQQ").classList.toggle("active", sym === "qqq");
-  $("btnVOO").classList.toggle("active", sym === "voo");
-  renderCharts();
-  renderStats(sym);
-  renderPEChart();
-}
-
-function renderAll(d, historyRows, priceRows, seedRows, weeklyRows, peHistory) {
-  window._data = d;
-  window._historyRows = historyRows;
-  window._priceRows = priceRows;
-  window._seedRows = seedRows;
-  window._weeklyRows = weeklyRows;
-  window._peHistory = peHistory || {};
-
-  render(d);
-  renderValuation(d);
-  renderCharts();
-  renderStats(currentSym);
-  renderWeeklyChart();
-  renderPEChart();
-}
-
-window.addEventListener("load", () => {
-  priceCanvas = $("priceChart");
-  ddCanvas = $("ddChart");
-  peCanvas = $("peChart");
-  weeklyCanvas = $("weeklyChart");
-
-  Promise.all([
-    fetch("./data/data.json?t=" + Date.now()).then(r => r.json()),
-    fetch("./data/history.csv?t=" + Date.now()).then(r => r.text()).catch(() => ""),
-    fetch("./data/price_history.csv?t=" + Date.now()).then(r => r.text()).catch(() => ""),
-    fetch("./data/valuation_seed.csv?t=" + Date.now()).then(r => r.text()).catch(() => ""),
-    fetch("./data/qqq_weekly.csv?t=" + Date.now()).then(r => r.text()).catch(() => ""),
-    fetch("./data/pe_history.json?t=" + Date.now()).then(r => r.json()).catch(() => ({}))
-  ]).then(([d, histText, priceText, seedText, weeklyText, peHistory]) => {
-    renderAll(d, parseCSV(histText), parseCSV(priceText), parseCSV(seedText), parseCSV(weeklyText), peHistory);
-  }).catch(() => {
-    $("updated").textContent = "数据加载失败";
-  });
-
-  window.addEventListener("resize", () => {
-    clearTimeout(window._resizeT);
-    window._resizeT = setTimeout(() => {
-      renderCharts();
-      renderWeeklyChart();
-      renderPEChart();
-    }, 200);
-  });
-});
-</script>
-</body>
-</html>
+  $("peBasisNote").textContent
