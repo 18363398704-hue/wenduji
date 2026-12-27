@@ -155,13 +155,27 @@ def fetch_idx(sym, fb):
     except Exception:
         return fb, "fallback"
 
-def fetch_cnn(fb=54):
-    try:
-        hd = {"User-Agent": "Mozilla/5.0", "Referer": "https://edition.cnn.com/"}
-        d = retry(lambda: requests.get("https://production.dataviz.cnn.io/index/fearandgreed/graphdata", headers=hd, timeout=15).json(), 3, 2, "CNN")
-        return round(float(d["fear_and_greed"]["score"]), 1), "live"
-    except Exception:
-        return fb, "fallback"
+def fetch_cnn(fb=54, prev_cnn=None):
+    urls = [
+        "https://production.dataviz.cnn.io/index/fearandgreed/graphdata",
+        "https://api.allorigins.win/raw?url=https%3A%2F%2Fproduction.dataviz.cnn.io%2Findex%2Fearandgreed%2Fgraphdata",
+    ]
+    hd = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/122.0.0.0 Safari/537.36",
+        "Accept": "application/json,text/plain,*/*",
+        "Referer": "https://edition.cnn.com/markets/fear-and-greed",
+    }
+    for u in urls:
+        try:
+            r = requests.get(u, headers=hd, timeout=15)
+            r.raise_for_status()
+            d = r.json()
+            return round(float(d["fear_and_greed"]["score"]), 1), "live"
+        except Exception as e:
+            print("[WARN] CNN fail:", e)
+    if prev_cnn is not None:
+        return prev_cnn, "cache"
+    return fb, "fallback"
 
 def fetch_vix_term():
     try:
@@ -188,7 +202,8 @@ def fetch_macro():
     out = {"tnx": {"current": None, "change_30d_bp": None, "date": None, "source": "unavailable"}, "fomc": {"next_date": None, "days_until": None}}
     try:
         c = clean_tz(yf.Ticker("^TNX").history(period="6mo"))["Close"].dropna()
-        cur = float(c.iloc[-1]); last = c.index[-1]
+        cur = float(c.iloc[-1])
+        last = c.index[-1]
         ps = c[c.index <= last - pd.Timedelta(days=30)]
         prev = float(ps.iloc[-1]) if not ps.empty else float(c.iloc[0])
         out["tnx"] = {"current": round(cur, 2), "change_30d_bp": round((cur - prev) * 100, 1), "date": last.strftime("%Y-%m-%d"), "source": "live"}
@@ -210,18 +225,24 @@ def classify(vix, vxn, cnn):
 def send_wecom(t):
     u = os.environ.get("WECOM_WEBHOOK")
     if u:
-        try: requests.post(u, json={"msgtype": "markdown", "markdown": {"content": t}}, timeout=10)
-        except Exception: pass
+        try:
+            requests.post(u, json={"msgtype": "markdown", "markdown": {"content": t}}, timeout=10)
+        except Exception:
+            pass
 
 def send_feishu(t):
     u = os.environ.get("FEISHU_WEBHOOK")
     if u:
-        try: requests.post(u, json={"msg_type": "text", "content": {"text": t}}, timeout=10)
-        except Exception: pass
+        try:
+            requests.post(u, json={"msg_type": "text", "content": {"text": t}}, timeout=10)
+        except Exception:
+            pass
 
 def load_csv(p):
-    if not os.path.exists(p): return []
-    with open(p, newline="", encoding="utf-8") as f: return list(csv.DictReader(f))
+    if not os.path.exists(p):
+        return []
+    with open(p, newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
 
 def save_history(rows):
     os.makedirs("data", exist_ok=True)
@@ -229,14 +250,16 @@ def save_history(rows):
     clean = sorted(by.values(), key=lambda r: r["date"])[-3650:]
     with open("data/history.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=HISTORY_FIELDS, restval="")
-        w.writeheader(); w.writerows(clean)
+        w.writeheader()
+        w.writerows(clean)
 
 def save_signals(sig):
     os.makedirs("data", exist_ok=True)
     with open("data/qqq_signals.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=SIGNAL_FIELDS)
         w.writeheader()
-        for s in sig[-100:]: w.writerow(s)
+        for s in sig[-100:]:
+            w.writerow(s)
 
 def save_weekly(df, years=5):
     os.makedirs("data", exist_ok=True)
@@ -256,16 +279,22 @@ def fetch_swing():
     w["MA20"] = w["Close"].rolling(20).mean()
     w["MA30"] = w["Close"].rolling(30).mean()
     w = w.dropna(subset=["MA20", "MA30"])
-    if len(w) < 35: return None
+    if len(w) < 35:
+        return None
     save_weekly(w, 5)
     now = pd.Timestamp(datetime.datetime.utcnow())
-    sig = []; waiting = False
+    sig = []
+    waiting = False
     for i in range(2, len(w)):
-        if (w.index[i] + pd.Timedelta(hours=22)) > now: continue
+        if (w.index[i] + pd.Timedelta(hours=22)) > now:
+            continue
         dt = w.index[i].strftime("%Y-%m-%d")
-        c = float(w["Close"].iloc[i]); m20 = float(w["MA20"].iloc[i]); m30 = float(w["MA30"].iloc[i])
+        c = float(w["Close"].iloc[i])
+        m20 = float(w["MA20"].iloc[i])
+        m30 = float(w["MA30"].iloc[i])
         b20 = lambda j: float(w["Close"].iloc[j]) < float(w["MA20"].iloc[j])
-        c0 = float(w["Close"].iloc[i - 2]); chg = (c - c0) / c0 * 100 if c0 else 0
+        c0 = float(w["Close"].iloc[i - 2])
+        chg = (c - c0) / c0 * 100 if c0 else 0
         if b20(i - 2) and b20(i - 1) and b20(i) and chg <= -5:
             sig.append({"date": dt, "type": "回调触发", "price": round(c, 2), "ma20": round(m20, 2), "ma30": round(m30, 2), "detail": f"连续3周低于20周线，3周涨跌 {chg:.2f}%"})
             waiting = True
@@ -273,11 +302,15 @@ def fetch_swing():
             sig.append({"date": dt, "type": "重新入场", "price": round(c, 2), "ma20": round(m20, 2), "ma30": round(m30, 2), "detail": "周收盘站上20/30周线"})
             waiting = False
     cw = w[(w.index + pd.Timedelta(hours=22)) <= now]
-    if len(cw) < 3: return None
+    if len(cw) < 3:
+        return None
     li = len(cw) - 1
-    c = float(cw["Close"].iloc[li]); m20 = float(cw["MA20"].iloc[li]); m30 = float(cw["MA30"].iloc[li])
+    c = float(cw["Close"].iloc[li])
+    m20 = float(cw["MA20"].iloc[li])
+    m30 = float(cw["MA30"].iloc[li])
     b20c = lambda j: float(cw["Close"].iloc[j]) < float(cw["MA20"].iloc[j])
-    c1 = float(cw["Close"].iloc[li - 2]); chg = (c - c1) / c1 * 100 if c1 else 0
+    c1 = float(cw["Close"].iloc[li - 2])
+    chg = (c - c1) / c1 * 100 if c1 else 0
     w1, w2, w3 = b20c(li - 2), b20c(li - 1), b20c(li)
     trig = w1 and w2 and w3 and chg <= -5
     above = c > m20 and c > m30
@@ -313,13 +346,15 @@ def main():
     prev = {}
     if os.path.exists("data/data.json"):
         try:
-            with open("data/data.json", encoding="utf-8") as f: prev = json.load(f)
-        except Exception: pass
+            with open("data/data.json", encoding="utf-8") as f:
+                prev = json.load(f)
+        except Exception:
+            pass
     qqq = fetch_etf("QQQ", (prev.get("qqq") or {}).get("pe_ttm"))
     voo = fetch_etf("VOO", (prev.get("voo") or {}).get("pe_ttm"))
     vix, vix_st = fetch_idx("^VIX", 14.8)
     vxn, vxn_st = fetch_idx("^VXN", 20.1)
-    cnn, cnn_st = fetch_cnn()
+    cnn, cnn_st = fetch_cnn(54, prev.get("cnn"))
     lv = classify(vix, vxn, cnn)
     td = qqq["date"]
     vterm = fetch_vix_term()
@@ -327,9 +362,10 @@ def main():
     rows = load_csv("data/history.csv")
     pe_hist = {"QQQ": {}, "VOO": {}}
     issues = []
-    if cnn_st != "live": issues.append("CNN为兜底值")
-    if vix_st != "live": issues.append("VIX为兜底值")
-    if vxn_st != "live": issues.append("VXN为兜底值")
+    if vix_st != "live":
+        issues.append("VIX为兜底值")
+    if vxn_st != "live":
+        issues.append("VXN为兜底值")
     for sym, etf in [("QQQ", qqq), ("VOO", voo)]:
         hom = fetch_hom(sym)
         if hom:
@@ -349,9 +385,11 @@ def main():
             })
             issues.append(f"{sym}远期PE为兜底值")
     os.makedirs("data", exist_ok=True)
-    with open("data/pe_history.json", "w", encoding="utf-8") as f: json.dump(pe_hist, f, ensure_ascii=False, indent=2)
+    with open("data/pe_history.json", "w", encoding="utf-8") as f:
+        json.dump(pe_hist, f, ensure_ascii=False, indent=2)
     swing = fetch_swing()
-    if swing: save_signals(swing["signals"])
+    if swing:
+        save_signals(swing["signals"])
     row = {
         "date": td,
         "qqq_price": qqq["price"], "qqq_ma200": qqq["ma200"], "qqq_ma_dev": qqq["ma_dev_pct"], "qqq_drawdown": qqq["drawdown_pct"],
@@ -385,8 +423,10 @@ def main():
         "macro": macro,
         "history_days": len(rows),
     })
-    with open("data/data.json", "w", encoding="utf-8") as f: json.dump(data, f, ensure_ascii=False, indent=2)
-    cnn_note = "" if cnn_st == "live" else "（兜底）"
+    with open("data/data.json", "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+
+    cnn_note = "" if cnn_st == "live" else "（缓存/兜底）"
     sw_note = f"\nQQQ波段：{swing['state']} | 距25%回撤还差 {swing['drawdown_monitor']['gap_to_target_pct_points']} 个百分点" if swing else ""
     vt_txt = f"{voo['pe_ttm']}x" if voo.get("pe_ttm") is not None else "--"
     qt_txt = f"{qqq['pe_ttm']}x" if qqq.get("pe_ttm") is not None else "--"
@@ -404,7 +444,8 @@ def main():
         f"VOO：${voo['price']}（{voo['change_pct']:+.2f}%）回撤 {voo['drawdown_pct']}% | 远期PE {voo['pe']}x 分位{voo['percentile']}% | TTM {vt_txt}"
         f"{sw_note}"
     )
-    send_feishu(msg); send_wecom(msg)
+    send_feishu(msg)
+    send_wecom(msg)
 
 if __name__ == "__main__":
     main()
