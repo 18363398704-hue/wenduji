@@ -487,4 +487,7 @@ window.addEventListener("load",()=>{
     fetch("./data/macro_history.csv?t="+Date.now()).then(r=>r.text()).catch(()=>""),
     fetch("./data/pe_ttm_history.csv?t="+Date.now()).then(r=>r.text()).catch(()=>"")
   ]).then(([d,h,p,w,pe,vix,macro,ttm])=>{
-    renderAll(d,parseCSV(h),parseCSV(p),parse
+    renderAll(d,parseCSV(h),parseCSV(p),parseCSV(w),pe,parseCSV(vix),parseCSV(macro),parseCSV(ttm));
+  }).catch(e=>{ $("updated").textContent="数据加载失败"; console.error(e); });
+  window.addEventListener("resize",()=>{ clearTimeout(window._resizeT); window._resizeT=setTimeout(()=>{ renderCharts(); renderWeeklyChart(); renderPEChart(); renderVixChart(); renderMacroChart(); renderPeTtmChart(); },200); });
+});
