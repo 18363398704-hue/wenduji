@@ -24,6 +24,16 @@ HOM_ENDPOINTS = {
     "QQQ": "https://historyofmarket.com/api/ndx/forward-pe.json",
 }
 
+# 静态 FOMC 决议日（取每次会议最后一天，覆盖 2025-2027）
+FOMC_DATES = [
+    "2025-01-29", "2025-03-19", "2025-05-07", "2025-06-18",
+    "2025-07-30", "2025-09-17", "2025-10-29", "2025-12-10",
+    "2026-01-28", "2026-03-18", "2026-04-29", "2026-06-17",
+    "2026-07-29", "2026-09-16", "2026-10-28", "2026-12-09",
+    "2027-01-27", "2027-03-17", "2027-04-28", "2027-06-16",
+    "2027-07-28", "2027-09-22", "2027-10-27", "2027-12-08",
+]
+
 def safe_float(v):
     try:
         if v is None or v == "":
@@ -213,7 +223,15 @@ def fetch_index(symbol, fallback):
     except Exception:
         return fallback, "fallback"
 
-def fetch_cnn(fallback=54):
+def fetch_index_series(symbol, start="2016-01-01"):
+    try:
+        h = history_safe(yf.Ticker(symbol), start=start)
+        return h["Close"].dropna()
+    except Exception as e:
+        print(f"[WARN] series {symbol} failed: {e}")
+        return pd.Series(dtype=float)
+
+def fetch_cnn_with_history(fallback=54):
     try:
         def _do():
             url = "https://production.dataviz.cnn.io/index/fearandgreed/graphdata"
@@ -224,10 +242,112 @@ def fetch_cnn(fallback=54):
             }
             r = requests.get(url, headers=headers, timeout=15)
             r.raise_for_status()
-            return round(float(r.json()["fear_and_greed"]["score"]), 1)
-        return retry(_do, retries=3, delay=2, label="CNN"), "live"
+            return r.json()
+        data = retry(_do, retries=3, delay=2, label="CNN")
+        score = round(float(data["fear_and_greed"]["score"]), 1)
+
+        hist_raw = data.get("fear_and_greed_historical") or {}
+        if isinstance(hist_raw, dict):
+            hist_raw = hist_raw.get("data") or []
+        hist_vals = []
+        for item in hist_raw:
+            if not isinstance(item, dict):
+                continue
+            x = item.get("x") or item.get("date")
+            y = safe_float(item.get("y") or item.get("score") or item.get("value"))
+            if x is None or y is None:
+                continue
+            try:
+                if isinstance(x, (int, float)):
+                    ts = pd.to_datetime(x, unit="ms", utc=True).tz_convert(None)
+                else:
+                    ts = pd.to_datetime(x, utc=True).tz_convert(None)
+                if ts.strftime("%Y-%m-%d") >= "2016-01-01":
+                    hist_vals.append(y)
+            except Exception:
+                continue
+        return score, "live", hist_vals
     except Exception:
-        return fallback, "fallback"
+        return fallback, "fallback", []
+
+def percentile_rank(current, series):
+    vals = [float(v) for v in series if v is not None and not pd.isna(v)]
+    if not vals or current is None:
+        return None, 0
+    pct = sum(1 for v in vals if v <= float(current)) / len(vals) * 100
+    return round(pct, 1), len(vals)
+
+def fetch_vix_term():
+    try:
+        vix_h = history_safe(yf.Ticker("^VIX"), period="5d")
+        vix = round(float(vix_h["Close"].dropna().iloc[-1]), 2)
+        vix3m = None
+        for sym in ["^VIX3M", "VIX3M"]:
+            try:
+                h3 = history_safe(yf.Ticker(sym), period="5d")
+                vix3m = round(float(h3["Close"].dropna().iloc[-1]), 2)
+                break
+            except Exception:
+                continue
+        if vix3m is None:
+            return {
+                "vix": vix, "vix3m": None, "spread": None,
+                "state": "数据缺失", "code": "unavailable",
+                "interpretation": "VIX3M 暂未取到，无法判断期限结构"
+            }
+        spread = round(vix3m - vix, 2)
+        if spread > 0:
+            code, state = "contango", "Contango（常态）"
+            interp = "VIX3M > VIX：短期波动预期低于中期，市场情绪相对平稳，对冲成本适中偏低。"
+        elif spread < 0:
+            code, state = "backwardation", "Backwardation（恐慌）"
+            interp = "VIX3M < VIX：短期恐慌升温，近月波动高于远月，避险需求强，此时对冲成本偏高。"
+        else:
+            code, state = "flat", "平水"
+            interp = "VIX3M = VIX：期限结构持平。"
+        return {
+            "vix": vix, "vix3m": vix3m, "spread": spread,
+            "state": state, "code": code, "interpretation": interp
+        }
+    except Exception as e:
+        print(f"[WARN] vix_term failed: {e}")
+        return {
+            "vix": None, "vix3m": None, "spread": None,
+            "state": "数据缺失", "code": "unavailable",
+            "interpretation": "VIX 期限结构数据暂不可用"
+        }
+
+def fetch_macro():
+    out = {
+        "tnx": {"current": None, "change_30d_bp": None, "date": None, "source": "unavailable"},
+        "fomc": {"next_date": None, "days_until": None},
+    }
+    try:
+        h = history_safe(yf.Ticker("^TNX"), period="6mo")
+        closes = h["Close"].dropna()
+        cur = float(closes.iloc[-1])
+        last_date = closes.index[-1]
+        cutoff = last_date - pd.Timedelta(days=30)
+        prev_series = closes[closes.index <= cutoff]
+        prev = float(prev_series.iloc[-1]) if not prev_series.empty else float(closes.iloc[0])
+        change_bp = round((cur - prev) * 100, 1)  # ^TNX 是百分数，差值 *100 = bp
+        out["tnx"] = {
+            "current": round(cur, 2),
+            "change_30d_bp": change_bp,
+            "date": last_date.strftime("%Y-%m-%d"),
+            "source": "live"
+        }
+    except Exception as e:
+        print(f"[WARN] TNX failed: {e}")
+
+    today = datetime.datetime.utcnow().date()
+    today_str = today.strftime("%Y-%m-%d")
+    future = [d for d in FOMC_DATES if d >= today_str]
+    if future:
+        nxt = future[0]
+        days = (datetime.date.fromisoformat(nxt) - today).days
+        out["fomc"] = {"next_date": nxt, "days_until": days}
+    return out
 
 def classify(vix, vxn, cnn):
     def lv_vix(v): return 0 if v < 12 else 1 if v < 20 else 2 if v < 25 else 3 if v < 30 else 4 if v < 40 else 5
@@ -261,11 +381,19 @@ def load_csv(path):
 
 def save_history(rows):
     os.makedirs("data", exist_ok=True)
-    rows.sort(key=lambda r: r["date"])
+    # 按日期去重：保留最后一条，再按日期升序
+    by_date = {}
+    for r in rows:
+        d = r.get("date")
+        if d:
+            by_date[d] = r
+    cleaned = sorted(by_date.values(), key=lambda r: r["date"])
+    if len(cleaned) > 3650:
+        cleaned = cleaned[-3650:]
     with open("data/history.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=HISTORY_FIELDS, restval="")
         w.writeheader()
-        w.writerows(rows)
+        w.writerows(cleaned)
 
 def save_signals(signals):
     os.makedirs("data", exist_ok=True)
@@ -316,18 +444,18 @@ def fetch_qqq_swing():
 
         below20 = lambda j: float(weekly["Close"].iloc[j]) < float(weekly["MA20"].iloc[j])
         c0 = float(weekly["Close"].iloc[i-2])
-        cum_drop = (close - c0) / c0 * 100 if c0 else 0.0
+        chg_3w = (close - c0) / c0 * 100 if c0 else 0.0
 
-        # 回调触发：连续3周低于20周线 + 3周累计下跌 >= 5%
-        if below20(i-2) and below20(i-1) and below20(i) and cum_drop <= -5.0:
+        # 回调触发：连续3周低于20周线 + 3周涨跌幅 <= -5%（负=跌）
+        if below20(i-2) and below20(i-1) and below20(i) and chg_3w <= -5.0:
             signals.append({
                 "date": dt, "type": "回调触发",
                 "price": round(close, 2), "ma20": round(ma20, 2), "ma30": round(ma30, 2),
-                "detail": f"连续3周低于20周线，3周累跌 {cum_drop:.2f}%"
+                "detail": f"连续3周低于20周线，3周涨跌 {chg_3w:.2f}%"
             })
             waiting_reentry = True
 
-        # 重新入场：周收盘站上20/30周线（去掉20周线上穿30周线条件）
+        # 重新入场：周收盘站上20/30周线
         above_both = close > ma20 and close > ma30
         if waiting_reentry and above_both:
             signals.append({
@@ -350,12 +478,12 @@ def fetch_qqq_swing():
 
     below20_cur = lambda j: float(w["Close"].iloc[j]) < float(w["MA20"].iloc[j])
     c1 = float(w["Close"].iloc[last_idx - 2])
-    cum_drop_3w = ((cur_close - c1) / c1 * 100) if c1 else 0.0
+    chg_3w_now = ((cur_close - c1) / c1 * 100) if c1 else 0.0
 
     w1_ok = below20_cur(last_idx - 2)
     w2_ok = below20_cur(last_idx - 1)
     w3_ok = below20_cur(last_idx)
-    trigger_met_now = w1_ok and w2_ok and w3_ok and cum_drop_3w <= -5.0
+    trigger_met_now = w1_ok and w2_ok and w3_ok and chg_3w_now <= -5.0
     close_above_both = cur_close > cur_ma20 and cur_close > cur_ma30
     reentry_met_now = close_above_both
 
@@ -387,7 +515,7 @@ def fetch_qqq_swing():
             "week1_below_ma20": bool(w1_ok),
             "week2_below_ma20": bool(w2_ok),
             "week3_below_ma20": bool(w3_ok),
-            "cum_drop_3w_pct": round(cum_drop_3w, 2),
+            "chg_3w_pct": round(chg_3w_now, 2),
             "trigger_condition_met": bool(trigger_met_now),
             "close_above_ma20_ma30": bool(close_above_both),
             "reentry_condition_met": bool(reentry_met_now),
@@ -406,10 +534,6 @@ def fetch_qqq_swing():
     }
 
 def build_price_history():
-    """1999-01-01 至今：
-       QQQ 直接拉全历史；
-       VOO 2010上市，2010前用 SPY 按衔接比例缩放拼接。
-    """
     start_dt = datetime.datetime(1999, 1, 1)
     end_dt = datetime.datetime.utcnow() + datetime.timedelta(days=1)
     series = {}
@@ -510,9 +634,20 @@ def main():
     voo = fetch_etf("VOO", prev_pe_ttm=prev_voo_ttm)
     vix, vix_status = fetch_index("^VIX", 14.8)
     vxn, vxn_status = fetch_index("^VXN", 20.1)
-    cnn, cnn_status = fetch_cnn()
+    cnn, cnn_status, cnn_hist = fetch_cnn_with_history()
     level = classify(vix, vxn, cnn)
     trade_date = qqq["date"]
+
+    vix_term = fetch_vix_term()
+    macro = fetch_macro()
+
+    # 情绪历史分位（2016 至今）
+    vix_series = fetch_index_series("^VIX", "2016-01-01")
+    vxn_series = fetch_index_series("^VXN", "2016-01-01")
+    vix_pct, vix_cnt = percentile_rank(vix, vix_series)
+    vxn_pct, vxn_cnt = percentile_rank(vxn, vxn_series)
+    cnn_pct, cnn_cnt = percentile_rank(cnn, cnn_hist)
+    cnn_pct_src = "cnn_api_history" if cnn_cnt >= 30 else "unavailable"
 
     rows = load_csv("data/history.csv")
 
@@ -592,13 +727,25 @@ def main():
         "state": STATE[level],
         "coefficient": COEFF[level],
     }
+    # 保留历史行，仅替换/追加当前交易日
     rows = [r for r in rows if r.get("date") != trade_date]
     rows.append(row)
-    if len(rows) > 3650:
-        rows = rows[-3650:]
     save_history(rows)
 
     stats = build_price_history()
+
+    key_levels = {}
+    if swing:
+        dm = swing["drawdown_monitor"]
+        key_levels = {
+            "ma20_week": swing["ma20"],
+            "ma30_week": swing["ma30"],
+            "ma200_day": qqq["ma200"],
+            "target_25_price": dm["target_price"],
+            "gap_to_target_pct_points": dm["gap_to_target_pct_points"],
+            "further_drop_needed_pct": dm["further_drop_needed_pct"],
+            "current_drawdown_pct": dm["current_drawdown_pct"],
+        }
 
     data = {
         "updated_at": datetime.datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC"),
@@ -620,6 +767,15 @@ def main():
         "price_history_note": "1999至今；VOO 2010上市前用SPY按衔接比例换算拼接",
         "data_quality": {"ok": len(quality_issues) == 0, "issues": quality_issues},
         "qqq_swing": swing,
+        "key_levels": key_levels,
+        "vix_term": vix_term,
+        "sentiment_percentiles": {
+            "since": "2016-01-01",
+            "cnn": {"current": cnn, "percentile": cnn_pct, "count": cnn_cnt, "source": cnn_pct_src},
+            "vix": {"current": vix, "percentile": vix_pct, "count": vix_cnt, "source": "yfinance"},
+            "vxn": {"current": vxn, "percentile": vxn_pct, "count": vxn_cnt, "source": "yfinance"},
+        },
+        "macro": macro,
         "stats": stats,
         "history_days": len(rows),
     }
@@ -644,6 +800,7 @@ def main():
     msg = (
         f"{prefix}📊 美东温度计更新 {trade_date}\n"
         f"CNN：{cnn}{cnn_note} | VIX/VXN：{vix}/{vxn}\n"
+        f"VIX期限：{vix_term.get('state')}（价差 {vix_term.get('spread')}）\n"
         f"档位：{STATE[level]}（{COEFF[level]}倍）\n"
         f"QQQ：${qqq['price']}（{qqq['change_pct']:+.2f}%）回撤 {qqq['drawdown_pct']}% | 远期PE {qqq['pe']}x 分位{qqq['percentile']}% | TTM {qqq_ttm_txt}\n"
         f"VOO：${voo['price']}（{voo['change_pct']:+.2f}%）回撤 {voo['drawdown_pct']}% | 远期PE {voo['pe']}x 分位{voo['percentile']}% | TTM {voo_ttm_txt}"
