@@ -1,8 +1,8 @@
 {
-  "updated_at": "2026-12-27 14:12 UTC",
+  "updated_at": "2026-12-27 15:15 UTC",
   "trade_date": "2026-12-24",
-  "cnn": 54.3,
-  "cnn_status": "live",
+  "cnn": 54,
+  "cnn_status": "fallback",
   "vix": 14.8,
   "vix_status": "live",
   "vxn": 20.1,
@@ -54,11 +54,13 @@
   },
   "pe_basis": "指数远期PE（Forward P/E, NTM），非ETF自身TTM PE",
   "percentile_basis": "与PE同口径的10年历史分位",
-  "ttm_basis": "VOO/QQQ PE TTM 为ETF底层滚动12个月实际盈利口径，按交易日随收盘自动更新",
+  "ttm_basis": "VOO TTM：近10年月度回填 + 每日更新；QQQ TTM：每日积累",
   "price_history_note": "1999至今；VOO 2010上市前用SPY按衔接比例换算拼接",
   "data_quality": {
-    "ok": true,
-    "issues": []
+    "ok": false,
+    "issues": [
+      "CNN为兜底值"
+    ]
   },
   "qqq_swing": {
     "state": "等待重新入场",
@@ -343,7 +345,7 @@
     "spread": 3.89,
     "state": "Contango（常态）",
     "code": "contango",
-    "interpretation": "VIX3M > VIX：短期波动预期低于中期，市场情绪相对平稳，对冲成本适中偏低。"
+    "interpretation": "VIX3M > VIX：短期恐慌低于中期，对冲成本适中偏低。"
   },
   "sentiment_percentiles": {
     "since": "2016-01-01",
