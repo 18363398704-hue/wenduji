@@ -242,7 +242,10 @@ function mc(el,v){el.className="metric-val "+(v>=0?"red":"green");}
 function rQuality(d){
   const q=d.data_quality||{ok:true,issues:[]};
   if(q.ok)$("warnBanner").style.display="none";
-  else{$("warnBanner").style.display="block";$("warnBanner").innerHTML=`<b>⚠️ 数据质量警示</b><br>`+q.issues.map(x=>`• ${x}`).join("<br>");}
+  else{
+    $("warnBanner").style.display="block";
+    $("warnBanner").innerHTML=`<b>⚠️ 数据质量警示</b><br>`+q.issues.map(x=>`• ${x}`).join("<br>");
+  }
 }
 function rTerm(d){
   const t=d.vix_term||{};
@@ -274,7 +277,7 @@ function rSwing(d){
   const sw=d.qqq_swing;
   if(!sw){$("swingStateBadge").textContent="暂无波段数据";return;}
   const b=$("swingStateBadge");b.textContent="当前状态："+sw.state;
-  b.className="badge "+(sw.state.includes("回调触发")?"badge-trigger":sw.state.includes("等待重新入场")?"badge-wait":"badge-normal");
+  b.className="badge "+(sw.state&&sw.state.includes("回调触发")?"badge-trigger":sw.state&&sw.state.includes("等待重新入场")?"badge-wait":"badge-normal");
   $("swingWeekInfo").textContent=`最近完成周：${sw.current_week_date} | 周收盘 $${sw.current_close} | 20周线 $${sw.ma20} | 30周线 $${sw.ma30}`;
   const ck=sw.checklist||{};
   const it=(lb,ok,ex="")=>`<li><span>${lb}${ex?`（${ex}）`:""}</span><span class="${ok?'ok':'no'}">${ok?"满足":"未满足"}</span></li>`;
@@ -309,7 +312,7 @@ function rMain(d){
   $("cnnVal").textContent=app.cnn!=null?app.cnn:"--";
   $("cnnState").innerHTML=STATE[app.level||1]+"（综合档位）"+(app.cnn_status==="fallback"?" <span class='fallback-text'>（兜底）</span>":"");
   const vw=app.vix_status==="fallback",xw=app.vxn_status==="fallback";
-  $("vixVxn").innerHTML=`<span class="${vw?'fallback-text':''}">${app.vix}</span> / <span class="${xw?'fallback-text':'orange'}">${app.vxn}</span>`+(vw||xw?` <span class="fallback-text" style="font-size:12px">（含兜底）</span>`:"");
+  $("vixVxn").innerHTML=`<span class="${vw?'fallback-text':''}">${app.vix||"--"}</span> / <span class="${xw?'fallback-text':'orange'}">${app.vxn||"--"}</span>`+(vw||xw?` <span class="fallback-text" style="font-size:12px">（含兜底）</span>`:"");
   $("coeff").textContent=`当前档位：${app.state||"--"} · 观察系数：${app.coefficient||"--"}倍`;
   const q=app.qqq||{},v=app.voo||{};
   $("qqqBrief").textContent=`QQQ 年线 ${q.ma_dev_pct||"--"}% | 回撤 ${q.drawdown_pct||"--"}%`;
@@ -397,7 +400,7 @@ function rVixChart(){
   vE=Math.min(vE,rVix.length-1);vS=Math.max(0,Math.min(vS,vE));
   const sl=rVix.slice(vS,vE+1);
   const vs=sl.map(r=>parseFloat(r.vix)).filter(x=>!isNaN(x));
-  if(!vs.length){empty(cVix,"暂无VIX数据");return;}
+  if(!vs.length){empty(cVix,"VIX历史数据生成中...");return;}
   const ym=Math.max(60,Math.max(...vs)*1.05);
   draw(cVix,[{color:"#2563eb",data:sl.map(r=>({x:r.date,y:parseFloat(r.vix)}))}],{
     yRange:[0,ym],
@@ -464,7 +467,10 @@ function renderAll(d,h,p,w,pe,v,m,ttm){
     const cut=new Date(new Date(mx+"T00:00:00Z").getTime()-5*365*86400000).toISOString().slice(0,10);
     vS=nearest(rVix,cut);
   }
-  rMain(app);rVal(app);pUI();vUI();
+  try{rMain(app);}catch(e){console.warn("rMain",e);}
+  try{rVal(app);}catch(e){console.warn("rVal",e);}
+  try{pUI();}catch(e){}
+  try{vUI();}catch(e){}
   [rCharts,rWeekly,rPeChart,rVixChart,rMacChart,rTtmChart].forEach((fn,i)=>{
     try{fn();}catch(e){console.warn(i,e);}
   });
@@ -487,7 +493,10 @@ window.addEventListener("load",()=>{
     getText("./data/pe_ttm_history.csv?t="+Date.now())
   ]).then(([d,h,p,w,pe,v,m,ttm])=>{
     renderAll(d,csv(h,["date"]),csv(p,["date","qqq_close","voo_close"]),csv(w,["date","close"]),pe,csv(v,["date","vix"]),csv(m,["date","tnx"]),csv(ttm,["date"]));
-  }).catch(e=>{$("updated").textContent="数据加载失败";console.error(e);});
+  }).catch(e=>{
+    $("updated").textContent="数据加载失败";
+    console.error(e);
+  });
   window.addEventListener("resize",()=>{
     clearTimeout(window._rt);
     window._rt=setTimeout(()=>{
