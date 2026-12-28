@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-27 15:28 UTC",
+  "updated_at": "2026-12-28 08:16 UTC",
   "trade_date": "2026-12-24",
   "cnn": 54.3,
   "cnn_status": "live",
@@ -375,7 +375,7 @@
     },
     "fomc": {
       "next_date": "2027-01-27",
-      "days_until": 31
+      "days_until": 30
     }
   },
   "stats": {
