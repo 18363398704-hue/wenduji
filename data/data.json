@@ -1,53 +1,53 @@
 {
-  "updated_at": "2026-12-28 08:16 UTC",
-  "trade_date": "2026-12-24",
-  "cnn": 54.3,
+  "updated_at": "2026-12-29 00:41 UTC",
+  "trade_date": "2026-12-28",
+  "cnn": 52.3,
   "cnn_status": "live",
-  "vix": 14.8,
+  "vix": 15.4,
   "vix_status": "live",
-  "vxn": 20.1,
+  "vxn": 21.0,
   "vxn_status": "live",
   "level": 1,
   "state": "正常市场",
   "coefficient": 1.0,
   "qqq": {
     "symbol": "QQQ",
-    "date": "2026-12-24",
-    "price": 680.84,
-    "change_pct": 0.53,
-    "ma200": 686.63,
-    "ma_dev_pct": -0.84,
+    "date": "2026-12-28",
+    "price": 678.67,
+    "change_pct": -0.32,
+    "ma200": 687.05,
+    "ma_dev_pct": -1.22,
     "high_all": 761.53,
-    "drawdown_pct": -10.6,
-    "pe_ttm": 25.57,
+    "drawdown_pct": -10.88,
+    "pe_ttm": 25.49,
     "pe_ttm_source": "live",
     "pe": 22.37,
-    "percentile": 42.8,
+    "percentile": 42.7,
     "label": "合理区间",
     "pe_source": "history_of_market",
     "percentile_source": "history_of_market",
-    "history_count": 502,
+    "history_count": 501,
     "min_10y": 16.02,
     "median_10y": 23.54,
     "max_10y": 29.63
   },
   "voo": {
     "symbol": "VOO",
-    "date": "2026-12-24",
-    "price": 680.68,
-    "change_pct": 0.78,
-    "ma200": 673.69,
-    "ma_dev_pct": 1.04,
+    "date": "2026-12-28",
+    "price": 679.22,
+    "change_pct": -0.21,
+    "ma200": 674.05,
+    "ma_dev_pct": 0.77,
     "high_all": 716.28,
-    "drawdown_pct": -4.97,
-    "pe_ttm": 22.46,
+    "drawdown_pct": -5.17,
+    "pe_ttm": 22.42,
     "pe_ttm_source": "live",
     "pe": 20.12,
-    "percentile": 57.6,
+    "percentile": 57.5,
     "label": "合理区间",
     "pe_source": "history_of_market",
     "percentile_source": "history_of_market",
-    "history_count": 502,
+    "history_count": 501,
     "min_10y": 13.86,
     "median_10y": 19.09,
     "max_10y": 23.02
@@ -77,12 +77,12 @@
     },
     "drawdown_monitor": {
       "high_all": 761.53,
-      "current_price": 680.84,
-      "current_drawdown_pct": -10.6,
+      "current_price": 678.67,
+      "current_drawdown_pct": -10.88,
       "target_drawdown_pct": -25.0,
       "target_price": 571.15,
-      "gap_to_target_pct_points": 14.4,
-      "further_drop_needed_pct": -16.11,
+      "gap_to_target_pct_points": 14.12,
+      "further_drop_needed_pct": -15.84,
       "reached_target": false
     },
     "signals": [
@@ -338,9 +338,9 @@
     "current_drawdown_pct": -10.6
   },
   "vix_term": {
-    "vix": 14.82,
-    "vix3m": 18.71,
-    "spread": 3.89,
+    "vix": 15.43,
+    "vix3m": 18.25,
+    "spread": 2.82,
     "state": "Contango（常态）",
     "code": "contango",
     "interpretation": "VIX3M > VIX：短期恐慌低于中期，对冲成本适中偏低。"
@@ -368,33 +368,33 @@
   },
   "macro": {
     "tnx": {
-      "current": 5.03,
-      "change_30d_bp": 12.4,
-      "date": "2026-12-24",
+      "current": 5.04,
+      "change_30d_bp": 10.0,
+      "date": "2026-12-28",
       "source": "live"
     },
     "fomc": {
       "next_date": "2027-01-27",
-      "days_until": 30
+      "days_until": 29
     }
   },
   "stats": {
     "QQQ": {
-      "current_drawdown": -10.22,
+      "current_drawdown": -10.51,
       "max_drawdown_10y": -35.12,
-      "avg_drawdown_10y": -6.43,
-      "pct_days_below_10": 21.9,
+      "avg_drawdown_10y": -6.44,
+      "pct_days_below_10": 22.0,
       "max_drawdown_1y": -19.9,
       "max_drawdown_all": -82.96
     },
     "VOO": {
-      "current_drawdown": -4.67,
+      "current_drawdown": -4.87,
       "max_drawdown_10y": -33.99,
-      "avg_drawdown_10y": -4.39,
+      "avg_drawdown_10y": -4.4,
       "pct_days_below_10": 15.7,
       "max_drawdown_1y": -11.61,
       "max_drawdown_all": -55.19
     }
   },
-  "history_days": 1
+  "history_days": 2
 }
