@@ -1,25 +1,25 @@
 {
-  "updated_at": "2026-12-29 04:07 UTC",
-  "trade_date": "2026-12-28",
-  "cnn": 52.3,
+  "updated_at": "2026-12-30 02:27 UTC",
+  "trade_date": "2026-12-29",
+  "cnn": 49.2,
   "cnn_status": "live",
-  "vix": 15.4,
+  "vix": 15.6,
   "vix_status": "live",
-  "vxn": 21.0,
+  "vxn": 21.7,
   "vxn_status": "live",
   "level": 1,
   "state": "正常市场",
   "coefficient": 1.0,
   "qqq": {
     "symbol": "QQQ",
-    "date": "2026-12-28",
+    "date": "2026-12-29",
     "price": 678.67,
     "change_pct": -0.32,
     "ma200": 687.05,
     "ma_dev_pct": -1.22,
     "high_all": 761.53,
     "drawdown_pct": -10.88,
-    "pe_ttm": 25.49,
+    "pe_ttm": 25.34,
     "pe_ttm_source": "live",
     "pe": 22.37,
     "percentile": 42.7,
@@ -33,14 +33,14 @@
   },
   "voo": {
     "symbol": "VOO",
-    "date": "2026-12-28",
+    "date": "2026-12-29",
     "price": 679.22,
     "change_pct": -0.21,
     "ma200": 674.05,
     "ma_dev_pct": 0.77,
     "high_all": 716.28,
     "drawdown_pct": -5.17,
-    "pe_ttm": 22.42,
+    "pe_ttm": 22.34,
     "pe_ttm_source": "live",
     "pe": 20.12,
     "percentile": 57.5,
@@ -338,9 +338,9 @@
     "current_drawdown_pct": -10.6
   },
   "vix_term": {
-    "vix": 15.43,
-    "vix3m": 18.25,
-    "spread": 2.82,
+    "vix": 15.55,
+    "vix3m": 18.45,
+    "spread": 2.9,
     "state": "Contango（常态）",
     "code": "contango",
     "interpretation": "VIX3M > VIX：短期恐慌低于中期，对冲成本适中偏低。"
@@ -368,14 +368,14 @@
   },
   "macro": {
     "tnx": {
-      "current": 5.04,
-      "change_30d_bp": 10.0,
-      "date": "2026-12-28",
+      "current": 5.06,
+      "change_30d_bp": 12.8,
+      "date": "2026-12-29",
       "source": "live"
     },
     "fomc": {
       "next_date": "2027-01-27",
-      "days_until": 29
+      "days_until": 28
     }
   },
   "stats": {
@@ -396,5 +396,5 @@
       "max_drawdown_all": -55.19
     }
   },
-  "history_days": 2
+  "history_days": 3
 }
