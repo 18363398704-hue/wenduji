@@ -1,25 +1,25 @@
 {
-  "updated_at": "2026-12-31 02:10 UTC",
-  "trade_date": "2026-12-30",
-  "cnn": 44.4,
+  "updated_at": "2027-01-01 02:28 UTC",
+  "trade_date": "2026-12-31",
+  "cnn": 40.8,
   "cnn_status": "live",
-  "vix": 16.8,
+  "vix": 17.7,
   "vix_status": "live",
-  "vxn": 23.0,
+  "vxn": 23.6,
   "vxn_status": "live",
   "level": 2,
   "state": "轻度恐慌",
   "coefficient": 1.5,
   "qqq": {
     "symbol": "QQQ",
-    "date": "2026-12-30",
-    "price": 674.72,
-    "change_pct": -0.58,
-    "ma200": 687.47,
-    "ma_dev_pct": -1.85,
+    "date": "2026-12-31",
+    "price": 669.63,
+    "change_pct": -0.75,
+    "ma200": 687.83,
+    "ma_dev_pct": -2.65,
     "high_all": 761.53,
-    "drawdown_pct": -11.4,
-    "pe_ttm": 25.15,
+    "drawdown_pct": -12.07,
+    "pe_ttm": 24.88,
     "pe_ttm_source": "live",
     "pe": 22.37,
     "percentile": 42.7,
@@ -33,14 +33,14 @@
   },
   "voo": {
     "symbol": "VOO",
-    "date": "2026-12-30",
-    "price": 676.87,
-    "change_pct": -0.35,
-    "ma200": 674.43,
-    "ma_dev_pct": 0.36,
+    "date": "2026-12-31",
+    "price": 670.86,
+    "change_pct": -0.89,
+    "ma200": 674.74,
+    "ma_dev_pct": -0.58,
     "high_all": 716.28,
-    "drawdown_pct": -5.5,
-    "pe_ttm": 22.14,
+    "drawdown_pct": -6.34,
+    "pe_ttm": 21.95,
     "pe_ttm_source": "live",
     "pe": 20.12,
     "percentile": 57.5,
@@ -77,12 +77,12 @@
     },
     "drawdown_monitor": {
       "high_all": 761.53,
-      "current_price": 674.72,
-      "current_drawdown_pct": -11.4,
+      "current_price": 669.63,
+      "current_drawdown_pct": -12.07,
       "target_drawdown_pct": -25.0,
       "target_price": 571.15,
-      "gap_to_target_pct_points": 13.6,
-      "further_drop_needed_pct": -15.35,
+      "gap_to_target_pct_points": 12.93,
+      "further_drop_needed_pct": -14.71,
       "reached_target": false
     },
     "signals": [
@@ -338,9 +338,9 @@
     "current_drawdown_pct": -10.6
   },
   "vix_term": {
-    "vix": 16.82,
-    "vix3m": 19.12,
-    "spread": 2.3,
+    "vix": 17.69,
+    "vix3m": 19.8,
+    "spread": 2.11,
     "state": "Contango（常态）",
     "code": "contango",
     "interpretation": "VIX3M > VIX：短期恐慌低于中期，对冲成本适中偏低。"
@@ -368,27 +368,27 @@
   },
   "macro": {
     "tnx": {
-      "current": 5.06,
-      "change_30d_bp": 13.3,
-      "date": "2026-12-30",
+      "current": 5.2,
+      "change_30d_bp": 14.6,
+      "date": "2026-12-31",
       "source": "live"
     },
     "fomc": {
       "next_date": "2027-01-27",
-      "days_until": 27
+      "days_until": 26
     }
   },
   "stats": {
     "QQQ": {
-      "current_drawdown": -11.03,
+      "current_drawdown": -11.7,
       "max_drawdown_10y": -35.12,
       "avg_drawdown_10y": -6.44,
-      "pct_days_below_10": 22.0,
+      "pct_days_below_10": 22.1,
       "max_drawdown_1y": -19.9,
       "max_drawdown_all": -82.96
     },
     "VOO": {
-      "current_drawdown": -5.2,
+      "current_drawdown": -6.04,
       "max_drawdown_10y": -33.99,
       "avg_drawdown_10y": -4.4,
       "pct_days_below_10": 15.7,
@@ -396,5 +396,5 @@
       "max_drawdown_all": -55.19
     }
   },
-  "history_days": 4
+  "history_days": 5
 }
