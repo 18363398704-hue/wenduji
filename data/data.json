@@ -1,7 +1,7 @@
 {
-  "updated_at": "2027-01-01 02:28 UTC",
+  "updated_at": "2027-01-02 02:26 UTC",
   "trade_date": "2026-12-31",
-  "cnn": 40.8,
+  "cnn": 40.7,
   "cnn_status": "live",
   "vix": 17.7,
   "vix_status": "live",
@@ -13,12 +13,12 @@
   "qqq": {
     "symbol": "QQQ",
     "date": "2026-12-31",
-    "price": 669.63,
-    "change_pct": -0.75,
-    "ma200": 687.83,
-    "ma_dev_pct": -2.65,
+    "price": 662.52,
+    "change_pct": -1.06,
+    "ma200": 688.14,
+    "ma_dev_pct": -3.72,
     "high_all": 761.53,
-    "drawdown_pct": -12.07,
+    "drawdown_pct": -13.0,
     "pe_ttm": 24.88,
     "pe_ttm_source": "live",
     "pe": 22.37,
@@ -34,12 +34,12 @@
   "voo": {
     "symbol": "VOO",
     "date": "2026-12-31",
-    "price": 670.86,
-    "change_pct": -0.89,
-    "ma200": 674.74,
-    "ma_dev_pct": -0.58,
+    "price": 665.01,
+    "change_pct": -0.87,
+    "ma200": 675.02,
+    "ma_dev_pct": -1.48,
     "high_all": 716.28,
-    "drawdown_pct": -6.34,
+    "drawdown_pct": -7.16,
     "pe_ttm": 21.95,
     "pe_ttm_source": "live",
     "pe": 20.12,
@@ -62,27 +62,27 @@
   },
   "qqq_swing": {
     "state": "等待重新入场",
-    "current_week_date": "2026-12-25",
-    "current_close": 680.84,
-    "ma20": 694.39,
-    "ma30": 698.93,
+    "current_week_date": "2027-01-01",
+    "current_close": 662.52,
+    "ma20": 691.07,
+    "ma30": 697.61,
     "checklist": {
       "week1_below_ma20": true,
       "week2_below_ma20": true,
       "week3_below_ma20": true,
-      "chg_3w_pct": 6.47,
+      "chg_3w_pct": -2.1,
       "trigger_condition_met": false,
       "close_above_ma20_ma30": false,
       "reentry_condition_met": false
     },
     "drawdown_monitor": {
       "high_all": 761.53,
-      "current_price": 669.63,
-      "current_drawdown_pct": -12.07,
+      "current_price": 662.52,
+      "current_drawdown_pct": -13.0,
       "target_drawdown_pct": -25.0,
       "target_price": 571.15,
-      "gap_to_target_pct_points": 12.93,
-      "further_drop_needed_pct": -14.71,
+      "gap_to_target_pct_points": 12.0,
+      "further_drop_needed_pct": -13.79,
       "reached_target": false
     },
     "signals": [
@@ -375,20 +375,20 @@
     },
     "fomc": {
       "next_date": "2027-01-27",
-      "days_until": 26
+      "days_until": 25
     }
   },
   "stats": {
     "QQQ": {
-      "current_drawdown": -11.7,
+      "current_drawdown": -12.64,
       "max_drawdown_10y": -35.12,
-      "avg_drawdown_10y": -6.44,
+      "avg_drawdown_10y": -6.45,
       "pct_days_below_10": 22.1,
       "max_drawdown_1y": -19.9,
       "max_drawdown_all": -82.96
     },
     "VOO": {
-      "current_drawdown": -6.04,
+      "current_drawdown": -6.86,
       "max_drawdown_10y": -33.99,
       "avg_drawdown_10y": -4.4,
       "pct_days_below_10": 15.7,
